@@ -26,7 +26,7 @@ const work = (id: number, name: string) => ({
   id, assessment_id: 1, student_id: id, student_name: name, student_email: '', avatar_url: '', status: 'needs_review' as const, submitted_at: '2026-12-24T08:00:00Z',
   filename: '', answer_text: 'My answers.', solution: '', final_answer: '', graph: '', code: '', code_language: '', files: [], steps: [],
   score: null, suggested_score: null, max_score: 100, feedback: '', graded_at: null, rubric_scores: {}, quick_comments: [], version: 0, levels: {},
-  draft: null, suggestion: null, returns: [], attempts: [],
+  draft: null, suggestion: null, returns: [], attempts: [], originality: null,
 });
 const page = fromApi({
   assignments: [assignment],

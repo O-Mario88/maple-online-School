@@ -94,6 +94,8 @@ export interface SavedWork {
   readonly modelAnswer?: string;
   /** The minutes a learner has once they start; null for no limit. */
   readonly timeLimit?: number | null;
+  /** Whether learners' wording is compared for the teacher. */
+  readonly originality?: boolean;
 }
 
 /** The curriculum chosen, or the saved one word for word while the choice is still the same. */
@@ -133,6 +135,8 @@ export interface RecentAssignmentItem {
   readonly config?: Partial<AssignmentBuilderConfig>;
   readonly modelAnswer?: string;
   readonly timeLimit?: number | null;
+  /** Whether learners' wording is compared for the teacher. */
+  readonly originality?: boolean;
   readonly id: number;
   readonly title: string;
   readonly instructions: string;
@@ -181,6 +185,7 @@ export interface CreateAssignmentPayload {
   /** Apart from builder_config, which learners are sent with the work. */
   readonly model_answer?: string;
   readonly time_limit_minutes?: number;
+  readonly originality_check?: boolean;
   readonly builder_config: AssignmentBuilderConfig;
 }
 
@@ -445,6 +450,7 @@ export function buildAssignmentPayload(input: {
   /** The answer learners read with their mark; null when it is switched off. */
   modelAnswer?: string | null;
   timeLimit?: number | null;
+  originality?: boolean;
   /** The kind saved work already is; left out, its format says. */
   type?: AssessmentType;
 }): { payload?: CreateAssignmentPayload; error?: string } {
@@ -479,6 +485,7 @@ export function buildAssignmentPayload(input: {
       ...(input.dueAt ? { due_at: input.dueAt } : {}),
       ...(modelAnswer ? { model_answer: modelAnswer } : {}),
       ...(input.timeLimit ? { time_limit_minutes: input.timeLimit } : {}),
+      ...(input.originality ? { originality_check: true } : {}),
       builder_config: {
         format: input.format,
         require_viva: input.requireViva,

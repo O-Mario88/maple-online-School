@@ -198,6 +198,16 @@ describe('work opened to be changed (audit A27)', () => {
     expect(onSubmit.mock.lastCall?.[0]).not.toHaveProperty('time_limit_minutes');
   });
 
+  it('asks for the wording to be compared only when it is switched on', async () => {
+    const onSubmit = await open('draft');
+    await fireEvent.press(screen.getByText('Save Draft'));
+    expect(onSubmit.mock.lastCall?.[0]).not.toHaveProperty('originality_check');
+    await fireEvent(screen.getByLabelText('Originality Check'), 'valueChange', true);
+    expect(screen.getByText(/Only you see what matches/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save Draft'));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ originality_check: true });
+  });
+
   it('asks for the model answer once it is switched on, and says when learners read it', async () => {
     const onSubmit = await open('draft');
     expect(screen.queryByLabelText('Model answer')).toBeNull();
@@ -227,7 +237,7 @@ it('offers only what Maple does with the work, and says what happens to late wor
       />
     </SafeAreaProvider>,
   );
-  for (const gone of ['Enable Peer Review', 'AI Originality Check']) {
+  for (const gone of ['Enable Peer Review']) {
     expect(screen.queryByText(gone)).toBeNull();
   }
 

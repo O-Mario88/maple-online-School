@@ -80027,6 +80027,8 @@ export interface components {
             learners_reached?: number;
             /** @description How long a learner has once they start. Until then the instructions and builder_config are kept from them and their parents */
             time_limit_minutes: number | null;
+            /** @description Staff only: whether the learners' wording is compared */
+            originality_check?: boolean;
             /** @description Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark */
             model_answer?: string;
         };
@@ -80122,6 +80124,8 @@ export interface components {
             title: string;
             /** @description How long a learner has once they start; left out or null, there is no limit. Not for a past paper, which has its own */
             time_limit_minutes?: number | null;
+            /** @description Shows the teacher the wording learners share, on the marking page. Learners aren't told */
+            originality_check?: boolean;
             /** @description The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none */
             model_answer?: string;
             instructions: string;
@@ -87773,7 +87777,23 @@ export interface components {
             code_language: string;
             files: components["schemas"]["AssignmentFile"][];
         };
+        /** @description How much of what a learner typed also stands in classmates' work. It doesn't say who copied. */
+        SharedWording: {
+            /** @description False where too little was typed to compare */
+            compared: boolean;
+            matches: {
+                /** Format: int64 */
+                submission_id: number;
+                student_name: string;
+                /** @description How much of this learner's own words also stand in the other's work */
+                percent: number;
+                /** @description The longest shared stretches, as this learner wrote them */
+                passages: string[];
+            }[];
+        };
         TeacherGradingSubmission: {
+            /** @description The wording the work shares with classmates', or null where the teacher didn't ask for it. It never changes a mark */
+            originality: components["schemas"]["SharedWording"] | null;
             /** @description Every time the learner handed the work in, the newest last */
             attempts: components["schemas"]["WorkAttempt"][];
             /** @description The times the work went back for changes, the first one first */

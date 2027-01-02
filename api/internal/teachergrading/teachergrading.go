@@ -22,6 +22,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/markassist"
+	"github.com/O-Mario88/maple-online-School/api/internal/originality"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/setpapers"
@@ -119,6 +120,8 @@ type SubmissionItem struct {
 	Returns []Return `json:"returns"`
 	// Attempts are every time the learner handed the work in, the newest last and the same as the work above.
 	Attempts []assignmentwork.Attempt `json:"attempts"`
+	// Originality is the wording the work shares with classmates'; null where the teacher didn't ask for it.
+	Originality *originality.Result `json:"originality"`
 }
 
 type GradingResponse struct {
@@ -445,6 +448,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	if err := compareWording(ctx, h.pool, active.ID, submissions); err != nil {
+		failed(w, err)
+		return
+	}
 	resp.Submissions = submissions
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }

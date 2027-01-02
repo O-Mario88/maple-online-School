@@ -67,6 +67,8 @@ type Assessment struct {
 	ModelAnswer string `json:"model_answer,omitempty"`
 	// TimeLimitMinutes is how long a learner has once they start; null for work with no limit.
 	TimeLimitMinutes *int `json:"time_limit_minutes"`
+	// OriginalityCheck is whether the learners' wording is compared for their teacher. Only staff are sent it.
+	OriginalityCheck bool `json:"originality_check,omitempty"`
 }
 
 type Submission struct {
@@ -120,6 +122,8 @@ type NewAssessment struct {
 	ModelAnswer string
 	// TimeLimit is how many minutes a learner has once they start; nil for no limit.
 	TimeLimit *int
+	// OriginalityCheck compares the learners' wording for the teacher.
+	OriginalityCheck bool
 }
 
 // config is how the work was built, as the database keeps it.

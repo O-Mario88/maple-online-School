@@ -58,6 +58,7 @@ const page = fromApi({
       suggestion: null,
       returns: [],
       attempts: [],
+      originality: null,
     },
   ],
   assistant: false,
@@ -80,6 +81,19 @@ const draw = async (onSaveGrade = jest.fn(async () => undefined), vm = page, ext
   );
   return onSaveGrade;
 };
+
+it('shows the wording shared with a classmate only where the teacher asked, and opens that work', async () => {
+  await draw();
+  expect(screen.queryByText('Originality Check')).toBeNull();
+  await screen.unmount();
+  const [liam] = page.submissions;
+  const shared = { compared: true, matches: [{ submissionId: 8, studentName: 'Sarah N.', percent: 64, passages: ['the area grows fastest when the sides are equal'] }] };
+  await draw(undefined, { ...page, submissions: [{ ...liam, shared }, { ...liam, id: 8, studentName: 'Sarah N.', shared: { compared: true, matches: [] } }] });
+  expect(screen.getByText('64% of these words are also in Sarah N.’s work.')).toBeTruthy();
+  expect(screen.getByText('the area grows fastest when the sides are equal')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('link', { name: 'Open Sarah N.’s work' }));
+  expect(screen.getByText('Nothing shared')).toBeTruthy();
+});
 
 const isOff = (name: string) => screen.getByRole('button', { name }).props.accessibilityState?.disabled === true;
 

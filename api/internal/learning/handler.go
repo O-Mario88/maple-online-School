@@ -166,6 +166,8 @@ type createAssessmentRequest struct {
 	ModelAnswer string `json:"model_answer"`
 	// TimeLimit is the minutes a learner has once they start; left out or null, there is no limit.
 	TimeLimit *int `json:"time_limit_minutes"`
+	// OriginalityCheck shows the teacher the wording learners share.
+	OriginalityCheck bool `json:"originality_check"`
 	// Paper sets a past paper: which one, whether it is taken in its own minutes, and when it opens. It closes at due_at.
 	Paper *struct {
 		ID      int64      `json:"id"`
@@ -298,7 +300,7 @@ func validateAssessment(req createAssessmentRequest, author int64, now time.Time
 	}
 	return NewAssessment{Paper: paper, Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
 		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces, SchoolClasses: schoolClasses, Alignment: aligned, Attached: attached,
-		ModelAnswer: answer, TimeLimit: req.TimeLimit}, ""
+		ModelAnswer: answer, TimeLimit: req.TimeLimit, OriginalityCheck: req.OriginalityCheck}, ""
 }
 
 // maxClasses bounds how many classes one piece of work can be set for.

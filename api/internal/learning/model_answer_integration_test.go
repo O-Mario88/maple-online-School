@@ -18,15 +18,15 @@ func TestAModelAnswerIsReadWithTheWorkOnlyByStaff(t *testing.T) {
 	w.linkParent(parent, learner, "approved")
 	space := w.class(teacher, school, learner)
 	const answer = "Divide the profit by the cost, then multiply by 100."
-	body := with(workFor(true, []int64{space}, nil), map[string]any{"model_answer": "  " + answer + "\n"})
+	body := with(workFor(true, []int64{space}, nil), map[string]any{"model_answer": "  " + answer + "\n", "originality_check": true})
 
 	code, set := w.call(teacher, http.MethodPost, assessmentsURL, body)
 	if code != http.StatusCreated || set["model_answer"] != answer {
 		t.Fatalf("set the work: %d %v", code, set["model_answer"])
 	}
 	id := idOf(set)
-	if _, out := w.call(teacher, http.MethodGet, workURL(id, ""), nil); out["model_answer"] != answer {
-		t.Errorf("its teacher reads %v", out["model_answer"])
+	if _, out := w.call(teacher, http.MethodGet, workURL(id, ""), nil); out["model_answer"] != answer || out["originality_check"] != true {
+		t.Errorf("its teacher reads %v, compared %v", out["model_answer"], out["originality_check"])
 	}
 	for name, who := range map[string]int64{"the learner": learner, "the parent": parent} {
 		for _, url := range []string{workURL(id, ""), assessmentsURL} {
@@ -38,7 +38,7 @@ func TestAModelAnswerIsReadWithTheWorkOnlyByStaff(t *testing.T) {
 			if code != http.StatusOK || !strings.Contains(string(raw), fmt.Sprintf(`"id":%d`, id)) {
 				t.Errorf("%s opens %s: %d %s", name, url, code, raw)
 			}
-			if strings.Contains(string(raw), "model_answer") || strings.Contains(string(raw), "Divide the profit") {
+			if strings.Contains(string(raw), "model_answer") || strings.Contains(string(raw), "originality_check") || strings.Contains(string(raw), "Divide the profit") {
 				t.Errorf("%s was sent the model answer by %s: %s", name, url, raw)
 			}
 		}

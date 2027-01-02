@@ -177,7 +177,7 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 		return Assessment{}, err
 	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
-	a.Questions, a.ModelAnswer, a.TimeLimitMinutes = []Question{}, in.ModelAnswer, in.TimeLimit
+	a.Questions, a.ModelAnswer, a.TimeLimitMinutes, a.OriginalityCheck = []Question{}, in.ModelAnswer, in.TimeLimit, in.OriginalityCheck
 	if in.IsPublished {
 		reached, err := q.CountAssessmentLearners(ctx, row.ID)
 		if err != nil {
@@ -255,34 +255,35 @@ func (s *PostgresStore) attachParts(ctx context.Context, list []Assessment, lear
 
 // keepChoices keeps what stands apart from the builder config, which learners are sent with the work.
 func keepChoices(ctx context.Context, tx pgx.Tx, id int64, in NewAssessment) error {
-	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET model_answer = $2, time_limit_minutes = $3 WHERE id = $1`, id, in.ModelAnswer, in.TimeLimit); err != nil {
-		return fmt.Errorf("keep the model answer and time limit: %w", err)
+	if _, err := tx.Exec(ctx, `UPDATE assessments_assessment SET model_answer = $2, time_limit_minutes = $3, originality_check = $4 WHERE id = $1`, id, in.ModelAnswer, in.TimeLimit, in.OriginalityCheck); err != nil {
+		return fmt.Errorf("keep the choices for the work: %w", err)
 	}
 	return nil
 }
 
-// attachChoices adds each piece of work's time limit, and for staff its model answer. Timed work none of the learners
+// attachChoices adds each piece of work's time limit, and for staff its model answer and whether wording is compared. Timed work none of the learners
 // has opened yet loses everything that says what the task is.
 func (s *PostgresStore) attachChoices(ctx context.Context, list []Assessment, ids, learners []int64, withAnswers bool) error {
-	rows, err := s.pool.Query(ctx, `SELECT id, time_limit_minutes, CASE WHEN $2 THEN model_answer ELSE '' END, NOT $2 AND work_unopened(id, $3)
+	rows, err := s.pool.Query(ctx, `SELECT id, time_limit_minutes, CASE WHEN $2 THEN model_answer ELSE '' END, $2 AND originality_check, NOT $2 AND work_unopened(id, $3)
 		FROM assessments_assessment WHERE id = ANY($1)`, ids, withAnswers, some(learners))
 	if err != nil {
-		return fmt.Errorf("the work's model answers and time limits: %w", err)
+		return fmt.Errorf("the choices for the work: %w", err)
 	}
 	type choices struct {
 		limit  *int
 		answer string
+		check  bool
 		shut   bool
 	}
 	of := make(map[int64]choices, len(list))
 	var id int64
 	var c choices
-	if _, err := pgx.ForEachRow(rows, []any{&id, &c.limit, &c.answer, &c.shut}, func() error { of[id] = c; return nil }); err != nil {
-		return fmt.Errorf("read the work's model answers and time limits: %w", err)
+	if _, err := pgx.ForEachRow(rows, []any{&id, &c.limit, &c.answer, &c.check, &c.shut}, func() error { of[id] = c; return nil }); err != nil {
+		return fmt.Errorf("read the choices for the work: %w", err)
 	}
 	for i := range list {
 		c := of[list[i].ID]
-		list[i].TimeLimitMinutes, list[i].ModelAnswer = c.limit, c.answer
+		list[i].TimeLimitMinutes, list[i].ModelAnswer, list[i].OriginalityCheck = c.limit, c.answer, c.check
 		if c.shut {
 			list[i].Instructions, list[i].BuilderConfig, list[i].Questions = shutUntilStarted, nil, []Question{}
 		}

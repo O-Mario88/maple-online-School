@@ -561,6 +561,7 @@ type AssessmentsAssessment struct {
 	PaperTimed       bool
 	ModelAnswer      string
 	TimeLimitMinutes pgtype.Int2
+	OriginalityCheck bool
 }
 
 type AssessmentsAssessmentwindow struct {

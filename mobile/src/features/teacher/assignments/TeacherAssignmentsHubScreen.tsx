@@ -112,6 +112,7 @@ function toAssignmentItem(a: AssessmentWithConfig): RecentAssignmentItem {
     config: cfg,
     modelAnswer: a.model_answer,
     timeLimit: a.time_limit_minutes,
+    originality: a.originality_check,
     dueAt: a.due_at ?? null,
     format: cfg.format ?? (a.type === 'quiz' ? 'quiz' : 'homework'),
     requireViva: Boolean(cfg.require_viva),
@@ -283,6 +284,7 @@ export function SampleTeacherAssignmentsHubScreen({
             config: payload.builder_config,
             modelAnswer: payload.model_answer,
             timeLimit: payload.time_limit_minutes,
+            originality: payload.originality_check,
           };
           return saved ? prev.map((a) => (a.id === saved ? now : a)) : [now, ...prev];
         });
@@ -402,7 +404,7 @@ function AssignmentsHubBoard({
       maxScore: item.maxScore,
       requireViva: item.requireViva,
       attachments: config.attachments,
-      saved: { id: item.id, standing: standingOf(item), type: (item.type as AssessmentType | undefined) ?? apiTypeForFormat(item.format), dueAt: item.dueAt, config, modelAnswer: item.modelAnswer, timeLimit: item.timeLimit },
+      saved: { id: item.id, standing: standingOf(item), type: (item.type as AssessmentType | undefined) ?? apiTypeForFormat(item.format), dueAt: item.dueAt, config, modelAnswer: item.modelAnswer, timeLimit: item.timeLimit, originality: item.originality },
     });
     setCreateOpen(true);
   };

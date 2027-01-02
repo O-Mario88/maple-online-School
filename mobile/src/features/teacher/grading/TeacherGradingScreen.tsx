@@ -73,6 +73,7 @@ import {
 } from './grading-data';
 import { PaperMarking, PaperStudentView } from './PaperMarking';
 import { EarlierAnswers, ReturnBox, type ReturnRequest, WithLearnerNote } from './ReturnWork';
+import { SharedWording } from './SharedWording';
 import { StepTap } from './StepTap';
 import { type KeepMark, useKeptMarks } from './useKeptMarks';
 
@@ -817,6 +818,7 @@ export function TeacherSpeedGraderBoard({
                       </View>
 
                       {attempt ? <AttemptsCard attempts={currentSub.attempts} open={attempt} onOpen={(number) => setPicked({ work: currentSub.id, attempt: number })} /> : null}
+                      {currentSub.shared ? <SharedWording found={currentSub.shared} onOpen={setSelectedId} /> : null}
 
                       {vm.activeAssignment.instructions ? (
                         <View style={styles.promptBox}>

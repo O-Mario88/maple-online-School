@@ -34135,6 +34135,7 @@ components:
         paper: { nullable: true, allOf: [{ $ref: "#/components/schemas/SetPaper" }], description: Null for work that is not a past paper }
         learners_reached: { type: integer, description: "On creating published work: how many learners it reaches, each counted once" }
         time_limit_minutes: { type: [integer, "null"], description: "How long a learner has once they start. Until then the instructions and builder_config are kept from them and their parents" }
+        originality_check: { type: boolean, description: "Staff only: whether the learners' wording is compared" }
         model_answer: { type: string, description: "Staff only: the answer its teacher would give. Left out where there is none. A learner reads it with their released mark" }
     TimedWork:
       type: object
@@ -34227,6 +34228,7 @@ components:
                   outcome_id: { type: integer, format: int64, description: One of the outcome_ids chosen }
         title: { type: string, maxLength: 255 }
         time_limit_minutes: { type: [integer, "null"], minimum: 5, maximum: 300, description: "How long a learner has once they start; left out or null, there is no limit. Not for a past paper, which has its own" }
+        originality_check: { type: boolean, description: "Shows the teacher the wording learners share, on the marking page. Learners aren't told" }
         model_answer: { type: string, maxLength: 10000, description: "The answer the teacher would give. Learners read it with their released mark once the work is due; left out or empty, there is none" }
         instructions: { type: string, maxLength: 20000 }
         type: { type: string, enum: [assignment, quiz, test, exam, exercise], default: assignment }
@@ -41179,10 +41181,28 @@ components:
         code: { type: string }
         code_language: { type: string }
         files: { type: array, items: { $ref: "#/components/schemas/AssignmentFile" } }
+    SharedWording:
+      type: object
+      description: How much of what a learner typed also stands in classmates' work. It doesn't say who copied.
+      required: [compared, matches]
+      properties:
+        compared: { type: boolean, description: False where too little was typed to compare }
+        matches:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [submission_id, student_name, percent, passages]
+            properties:
+              submission_id: { type: integer, format: int64 }
+              student_name: { type: string }
+              percent: { type: integer, minimum: 30, maximum: 100, description: How much of this learner's own words also stand in the other's work }
+              passages: { type: array, items: { type: string }, maxItems: 3, description: "The longest shared stretches, as this learner wrote them" }
     TeacherGradingSubmission:
       type: object
-      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion, returns, attempts]
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, solution, final_answer, graph, code, code_language, files, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, levels, quick_comments, version, draft, suggestion, returns, attempts, originality]
       properties:
+        originality: { nullable: true, allOf: [{ $ref: "#/components/schemas/SharedWording" }], description: "The wording the work shares with classmates', or null where the teacher didn't ask for it. It never changes a mark" }
         attempts: { type: array, items: { $ref: "#/components/schemas/WorkAttempt" }, description: "Every time the learner handed the work in, the newest last" }
         returns: { type: array, items: { $ref: "#/components/schemas/WorkReturn" }, description: "The times the work went back for changes, the first one first" }
         suggestion: { nullable: true, allOf: [{ $ref: "#/components/schemas/MarkingSuggestion" }], description: "The marking assistant's suggestion for the work as it stands, or null where nobody asked" }
