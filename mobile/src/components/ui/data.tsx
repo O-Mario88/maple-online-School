@@ -3,11 +3,12 @@
  * label–value lists, toggles and chips.
  */
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
 import { Breakpoints, Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
+import { Switch } from './switch';
 
 export interface Column<T> {
   key: string;

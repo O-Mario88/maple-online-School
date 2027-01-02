@@ -2,7 +2,7 @@ import { Image } from '@/components/picture';
 import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -21,6 +21,7 @@ import { domainOf } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
+import { Switch } from '@/components/ui/switch';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const INK = Maple.navy;

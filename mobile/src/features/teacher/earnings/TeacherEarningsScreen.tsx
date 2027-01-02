@@ -12,7 +12,7 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
@@ -30,6 +30,7 @@ import {
   useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
+import { Switch } from '@/components/ui/switch';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';

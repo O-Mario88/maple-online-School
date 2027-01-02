@@ -6,7 +6,7 @@
  */
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
@@ -24,6 +24,7 @@ import {
   useStandardPage,
 } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
+import { Switch } from '@/components/ui/switch';
 import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { PAGE_TITLE } from '@/lib/fonts/type';

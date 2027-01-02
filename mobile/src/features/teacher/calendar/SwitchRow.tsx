@@ -1,6 +1,7 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Type } from '@/components/ui';
+import { Switch } from '@/components/ui/switch';
 import { Maple, Space } from '@/constants/maple';
 
 /** Controlled switch row on the learner type scale. */

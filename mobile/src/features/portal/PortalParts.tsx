@@ -1,8 +1,9 @@
 import type { Picture } from '@/components/picture';
 import type { ReactNode } from 'react';
-import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, Switch, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Switch } from '@/components/ui/switch';
 import type { IconName } from '@/lib/icons';
 
 import { FacePhoto } from './FacePhoto';

@@ -4,9 +4,10 @@
  * Tutoring category is chosen; the session is saved by POST /api/v1/tutoring/sessions/.
  */
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Chip, ChipRow, Field, Type } from '@/components/ui';
+import { Switch } from '@/components/ui/switch';
 import { Maple, Space } from '@/constants/maple';
 
 export type TutoringMode = 'one' | 'group';
