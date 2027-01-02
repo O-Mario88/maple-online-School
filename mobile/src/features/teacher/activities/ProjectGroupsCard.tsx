@@ -59,7 +59,7 @@ function GroupRow({ g, onChange }: { g: Group; onChange?: () => void }) {
       <View style={st.head}>
         <Type role="cardTitle">{g.name}</Type>
         <View style={st.right}>
-          {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+          {badge ? <View><Badge label={badge.label} tone={badge.tone} /></View> : null}
           {onChange ? <Button label="Change" variant="tertiary" icon="edit" compact onPress={onChange} /> : null}
         </View>
       </View>
