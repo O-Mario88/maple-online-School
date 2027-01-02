@@ -7,9 +7,9 @@ import { useOptionalPortal } from '@/lib/portal-context';
 export type VideoTab = 'lessons' | 'shorts' | 'recordings';
 
 const TABS: readonly (SectionTab & { key: VideoTab })[] = [
-  { key: 'lessons', label: 'Video Lessons', icon: 'play' },
-  { key: 'shorts', label: 'Shorts', icon: 'sparkle' },
-  { key: 'recordings', label: 'Recorded Live Lessons', icon: 'live' },
+  { key: 'lessons', label: 'Video Lessons' },
+  { key: 'shorts', label: 'Shorts' },
+  { key: 'recordings', label: 'Recorded Live Lessons' },
 ];
 
 /** The tab an address opens (/learn/lessons?tab=shorts), or the lessons. */

@@ -88,9 +88,9 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
       </View>
       {what.type === 'plan' && s.current.standing === 'trial' ? <Text style={styles.note}>{`Your free days are kept: the time you pay for starts on ${s.current.renews}.`}</Text> : null}
       <Text style={styles.label}>Phone number that pays</Text>
-      <View style={[styles.numberBox, !paysBy && typed ? styles.optionOn : null]}>
+      <View>
         <TextInput
-          style={styles.number}
+          style={[styles.number, !paysBy && typed ? styles.optionOn : null]}
           value={phone}
           onChangeText={type}
           placeholder="0772 123 456"
@@ -99,7 +99,11 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
           editable={!s.paying}
           accessibilityLabel="Phone number that pays"
         />
-        {typed ? <Image source={s.hub.logos[typed.network]} style={styles.logo} contentFit="contain" accessibilityLabel={WALLETS[typed.network].label} /> : null}
+        {typed ? (
+          <View style={styles.network} pointerEvents="none">
+            <Image source={s.hub.logos[typed.network]} style={styles.logo} contentFit="contain" accessibilityLabel={WALLETS[typed.network].label} />
+          </View>
+        ) : null}
       </View>
       <Text style={styles.note}>Any MTN or Airtel number can pay: yours, a parent’s or a friend’s.</Text>
       {problem ? (
@@ -396,8 +400,8 @@ const styles = StyleSheet.create({
   kinds: { flexDirection: 'row', gap: 8 },
   kind: { flex: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: Maple.border },
   input: { height: 44, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 15, color: NAVY },
-  numberBox: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueLine },
-  number: { flex: 1, minWidth: 0, height: 46, paddingVertical: 0, fontSize: 16, color: NAVY },
+  number: { height: 48, paddingLeft: 12, paddingRight: 64, paddingVertical: 0, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 16, color: NAVY },
+  network: { position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' },
   picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pick: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: Maple.border },
   pickText: { fontSize: 13, fontWeight: '600', color: BLUE },
