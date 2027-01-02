@@ -20,6 +20,7 @@ import { Maple } from '@/constants/maple';
 import { Breakpoints } from '@/constants/theme';
 
 type Subject = PlanState['subjects'][number];
+const TIP_ICON = { lesson: 'play', practice: 'doc', review: 'calendar', topic: 'book' } as const;
 const LEVEL_TONE: Readonly<Record<SubjectLevel, 'green' | 'purple' | 'orange' | 'grey'>> = { Strong: 'purple', Good: 'green', Developing: 'orange', [NOT_ASSESSED]: 'grey' };
 const to12 = (t: string) => {
   const [h, m] = t.split(':').map(Number);
@@ -173,7 +174,7 @@ function Recs({ p }: { p: PlanState }) {
       {p.plan.tips.slice(0, 2).map((t) => (
         <Pressable key={t.id} style={s.rec} onPress={() => p.go(t.href)} accessibilityRole="link">
           <View style={s.recIcon}>
-            <Icon name={t.action === 'lesson' ? 'play' : t.action === 'practice' ? 'doc' : 'calendar'} size={18} color={BRAND_BLUE} />
+            <Icon name={TIP_ICON[t.action]} size={18} color={BRAND_BLUE} />
           </View>
           <View style={k.flex}>
             <Text style={s.recTitle}>{t.title}</Text>

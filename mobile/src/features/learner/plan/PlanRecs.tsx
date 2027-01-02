@@ -19,10 +19,11 @@ import { Overlay } from '@/constants/palette';
 
 type Kind = 'All' | 'Lessons' | 'Practice' | 'Revision';
 const KINDS: readonly Kind[] = ['All', 'Lessons', 'Practice', 'Revision'];
-const ACTION: Readonly<Record<'lesson' | 'practice' | 'review', { label: string; icon: IconName }>> = {
+const ACTION: Readonly<Record<'lesson' | 'practice' | 'review' | 'topic', { label: string; icon: IconName }>> = {
   lesson: { label: 'Start Lesson', icon: 'playFill' },
   practice: { label: 'Get Practice', icon: 'edit' },
   review: { label: 'Plan Review', icon: 'calendar' },
+  topic: { label: 'Open Topic', icon: 'book' },
 };
 /** Shown until a teacher sets something or marked work shows a need. */
 export const NO_STEPS = 'Nothing to do next yet. Steps appear here when a teacher sets one, or your marked work or practice shows where to work.';

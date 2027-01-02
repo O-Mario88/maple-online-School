@@ -116,10 +116,15 @@ function tagOf(it: StudyItem): Tag | undefined {
   return it.purpose === 'challenge' ? 'Ready for more' : undefined;
 }
 
+function actionOf(it: StudyItem): Tip['action'] {
+  if (LESSON_KINDS.includes(it.resource.kind)) return 'lesson';
+  if (it.resource.kind === 'topic') return 'topic';
+  return it.purpose === 'consolidation' ? 'review' : 'practice';
+}
+
 function studyTip(it: StudyItem): Tip {
-  const action: Tip['action'] = LESSON_KINDS.includes(it.resource.kind) ? 'lesson' : it.purpose === 'consolidation' ? 'review' : 'practice';
   const when = `About ${it.effort_minutes} min${it.due_on ? `, due ${shortDayMonth(it.due_on)}` : ''}.`;
-  return { id: it.id, tag: tagOf(it), title: studyTitle(it), sub: `${studyWhy(it)} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
+  return { id: it.id, tag: tagOf(it), title: studyTitle(it), sub: `${studyWhy(it)} ${when}`, subject: it.subject, action: actionOf(it), href: (it.resource.link || '/learn/plan') as Href };
 }
 
 /**

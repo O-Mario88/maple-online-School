@@ -172,6 +172,11 @@ describe('teachers’ study tasks in the plan', () => {
     expect(withStudy(planFromApi(api(), ctx), study({ next_action: watch })).tips[0]).toMatchObject({ action: 'lesson', href: '/learn/lesson?id=9&t=540' });
   });
 
+  it('opens a topic as a topic, and does not call it practice', () => {
+    const topic = item('need-topic-70', { source: 'maple', required: false, purpose: 'challenge', resource: { kind: 'topic', title: 'Start Number Bases', link: '/learn/subjects/subject-2?tab=topics&topic=70' } });
+    expect(withStudy(planFromApi(api(), ctx), study({ next_action: topic })).tips[0]).toMatchObject({ action: 'topic', title: 'Start Number Bases' });
+  });
+
   it('lists the ranked steps in What to Do Next, once each, and nothing else', () => {
     const p = withStudy(planFromApi(api(), ctx), study());
     expect(p.tips.map((t) => t.id)).toEqual(['rec-5', 'rec-9']);
