@@ -66,6 +66,19 @@ test('a question that may be at fault is said, opened and passed', async () => {
   expect(mockPut).toHaveBeenCalledWith('/api/v1/teacher/results/{key}/questions/{part}/check/', { params: { path: { key: 'work-1', part: 'q5' }, query: {} }, body: { fine: true } });
 });
 
+const OWN_RULES = /^These suggestions follow Maple’s own rules, not NCDC or UNEB rules/;
+test('the page says whose rules the suggestions follow, once there are any', async () => {
+  await draw();
+  expect(await screen.findByText(OWN_RULES)).toBeTruthy();
+});
+
+test('nobody marked yet is nothing suggested', async () => {
+  mockGet.mockImplementation(answers({ data: { ...test1, summary: { ...test1.summary, marked: 0, support: 0, ready: 0 }, results: [] } }));
+  await draw();
+  await screen.findByText('Nobody is marked on this yet.');
+  expect(screen.queryByText(OWN_RULES)).toBeNull();
+});
+
 test('support is set once for each thing chosen, and a retry sends the same request', async () => {
   const none = { ...test1, results: test1.results.map((l) => ({ ...l, parts: { ...l.parts, ...(l.percent === null ? {} : { q3: l.id <= 2 ? 20 : 75 }) } })) };
   mockGet.mockImplementation(answers({ data: none }));

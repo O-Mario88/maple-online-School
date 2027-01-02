@@ -21,6 +21,8 @@ import { SupportLines } from './SupportLines';
 /** The learners the side cards name before "See all". */
 const RAIL_ROWS = 3;
 const CLASS_LEAST = 5;
+/** Edwin, 2 January 2027: the bands are Maple's, and a school's own pass mark and grades stand beside them. */
+const OWN_RULES = 'These suggestions follow Maple’s own rules, not NCDC or UNEB rules. They change no mark, and your school’s pass mark and grades stay as they are.';
 
 function QuestionRow({ q, d, wide, first, onLearners }: { q: Question; d: WorkResult; wide: boolean; first: boolean; onLearners: () => void }) {
   const { title, under } = questionWords(q, d);
@@ -248,6 +250,7 @@ export function WorkResultView({ d, group, onGroup, support, back, onBack, onChe
           .map((q) => (
             <Doubt key={q.key} q={q} wide={wide} onOpen={() => setBox({ kind: 'question', key: q.key })} onFine={() => void check(q.key, true)} />
           ))}
+        {s.marked > 0 ? <Text style={st.under}>{OWN_RULES}</Text> : null}
       </Card>
       {wide ? since : null}
       {box?.kind === 'question' && inBox ? <QuestionBox q={inBox} d={d} onFine={(fine) => void check(inBox.key, fine)} onClose={close} /> : null}
