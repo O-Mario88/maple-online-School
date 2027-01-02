@@ -154,7 +154,8 @@ they name no topic. How many live classes, lessons and library items have a chec
 
 Run on 2 January 2027 with real requests to a real server, on a throwaway copy of the seeded school. Each person signed in
 as themselves; no answer was stood in for. New work was made for it: three exercises and three assignments on a topic no
-one had touched. **Web and server only. iPhone and Android are still to do.**
+one had touched. The table is the web and the server. The iPhone app's own run follows it. **Android and tablet width are
+still to do.**
 
 | # | Test | Result | What was seen |
 | --- | --- | --- | --- |
@@ -191,6 +192,37 @@ parent sees their plan.
 5. Study set the same day a round was checked stood under the old round's result.
 6. Set study that no longer opens left the learner with nothing to do, and stood first in their plan.
 7. A learner studying alone had an empty Skill Tree, and so did their parent, however much they practised.
+
+### In the iPhone app
+
+Run on the iPhone simulator against the same server and copy, each person signed in as themselves. Seen on the screen and
+then read back from the server:
+
+| Tests | Who | What was seen |
+| --- | --- | --- |
+| 1, 11, 12, 17 | A learner studying alone | Their plan, Skill Tree and a whole exercise, 3 of 3, kept and counted; the missed later check mended by it; the next topic offered when nothing else was left |
+| 3, 4, 5, 10, 13 | The teacher | All five Students tabs, an assignment's results question by question, who needs support and who is ready for more |
+| 6, 7, 16 | The teacher | Practice set for three learners from the results: one line in each plan and one notice to the one linked parent |
+| 7, 9 | The parent | The notice opens that child; "I have seen this" and a reminder kept; the assignment's mark and the Skill Tree |
+| 2, 5, 15, 19 | The school's learner | Feedback, plan and Skill Tree; the set exercise done, after which it left their plan, and the teacher and the parent both read it as done |
+
+Tests 8, 14 and 18 were not repeated by hand on the phone: watching a set video to its end, changing a learner's class and
+refusing another class are decided by the server, whose answers are in the table above.
+
+### Faults the iPhone run found, all fixed
+
+1. A missed later check could not be mended the same day, even by questions never met before.
+2. A learner studying alone was told their teacher sees their first try.
+3. Every on/off switch sat above the words beside it (iPhone only).
+4. A parent's notice of set study did not open on the child it was about.
+5. Study the family had already helped with stood before study that still needed them.
+6. A low mark was drawn in green with a tick.
+7. Work marked on one criterion named it as both the best and the one with most to gain.
+8. A subject's fourth figure dropped to a line of its own.
+9. The plan went on asking for a video or book the learner had finished.
+10. The plan showed what it had read before, so an exercise just done was still in it.
+11. A learner with everything shown well, or with practice part of the way there, had nothing to do next. The brief says no
+    learner should stop receiving recommendations because they are performing well.
 
 ### Worth knowing
 
