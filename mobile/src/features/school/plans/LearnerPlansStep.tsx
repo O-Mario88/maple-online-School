@@ -125,11 +125,11 @@ function PaymentCell({ l, step }: { l: LearnerPlan; step: Step }) {
   const again = l.can_ask && (l.status === 'not_paid' || l.status === 'paid');
   return (
     <View style={s.payment}>
-      <View style={s.paymentRow}>
+      <View style={s.standing}>
         <Pill label={statusWords(l)} tone={STATUS_TONE[l.status]} size={12.5} />
-        {again ? <MiniBtn label={l.status === 'paid' ? 'Ask for more' : 'Ask again'} onPress={() => step.setBox({ kind: 'again', learner: l })} /> : null}
+        {l.reason ? <Text style={s.meta}>{l.reason}</Text> : null}
       </View>
-      {l.reason ? <Text style={s.meta}>{l.reason}</Text> : null}
+      {again ? <MiniBtn label={l.status === 'paid' ? 'Ask for more' : 'Ask again'} onPress={() => step.setBox({ kind: 'again', learner: l })} /> : null}
     </View>
   );
 }
@@ -270,7 +270,7 @@ export function LearnerPlansStep({ desk, phone = false, onFinish }: { desk: Plan
 
 const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  start: { alignSelf: 'flex-start' },
+  start: { alignSelf: 'flex-start', marginVertical: Space.xs },
   controls: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 },
   pickBox: { width: 330 },
   lengths: { minHeight: 44, justifyContent: 'center' },
@@ -281,8 +281,8 @@ const s = StyleSheet.create({
   cell: { fontSize: 14, lineHeight: 20, color: NAVY },
   meta: { fontSize: 13.5, lineHeight: 19, color: BODY },
   banner: { padding: 14, borderRadius: Radii.controlLarge, backgroundColor: Maple.blueSoft, fontSize: 14.5, lineHeight: 20, color: NAVY, overflow: 'hidden' },
-  payment: { gap: 4, alignItems: 'flex-start' },
-  paymentRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  payment: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Space.sm, rowGap: Space.xs, paddingVertical: Space.xs },
+  standing: { gap: Space.xxs, alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingVertical: 14 },
   rowLine: { borderBottomWidth: 1, borderBottomColor: Maple.border },
   name: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: NAVY },
