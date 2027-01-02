@@ -154,8 +154,7 @@ they name no topic. How many live classes, lessons and library items have a chec
 
 Run on 2 January 2027 with real requests to a real server, on a throwaway copy of the seeded school. Each person signed in
 as themselves; no answer was stood in for. New work was made for it: three exercises and three assignments on a topic no
-one had touched. The table is the web and the server. The iPhone app's own run follows it. **Android and tablet width are
-still to do.**
+one had touched. The table is the web and the server. The iPhone and Android apps' own runs follow it.
 
 | # | Test | Result | What was seen |
 | --- | --- | --- | --- |
@@ -209,7 +208,26 @@ then read back from the server:
 Tests 8, 14 and 18 were not repeated by hand on the phone: watching a set video to its end, changing a learner's class and
 refusing another class are decided by the server, whose answers are in the table above.
 
-### Faults the iPhone run found, all fixed
+### In the Android app
+
+Run on an Android phone emulator against the same server and copy, each person signed in as themselves:
+
+| Tests | Who | What was seen |
+| --- | --- | --- |
+| 1, 11, 17 | A learner studying alone | The plan offers the next topic and opens it; Progress gives the same step; the Skill Tree |
+| 3, 4, 5, 9, 10, 13 | The teacher | All five Students tabs, the assignment's results, and Support after the learner finished |
+| 11, 16 | The teacher | "Set a challenge" from the results for the one learner ready for it: one line in the plan, one notice |
+| 2, 11, 15 | A strong learner | The challenge done, 2 of 2; it left the plan at once and the next harder work took its place |
+| 7, 9 | The parent | What was done on the iPhone reads as done here; "We did this" kept, and the teacher told once |
+
+Tests 8, 12, 14, 18 and 19 were not repeated by hand on Android, for the reason given above.
+
+### At tablet width
+
+The five Students tabs, My Plan's Recommendations, Progress and the parent's Academics were drawn at 820 points wide with
+the sample figures. Nothing is cut off or overlaps. This is a browser at that width, not an iPad or an Android tablet.
+
+### Faults the iPhone and Android runs found, all fixed
 
 1. A missed later check could not be mended the same day, even by questions never met before.
 2. A learner studying alone was told their teacher sees their first try.
@@ -223,9 +241,14 @@ refusing another class are decided by the server, whose answers are in the table
 10. The plan showed what it had read before, so an exercise just done was still in it.
 11. A learner with everything shown well, or with practice part of the way there, had nothing to do next. The brief says no
     learner should stop receiving recommendations because they are performing well.
+12. The button that opens a topic said "Get Practice".
+13. A learner's notice of set study opened My Plan at its first tab, and not at the study.
+14. "The 1 who are ready" where one learner was meant.
 
 ### Worth knowing
 
 - A work's results list the learners in the class today. One who has left keeps their mark, but no longer counts in that
   work's class average.
+- A learner whose free month has ended and who has no plan cannot do an exercise their teacher set, nor open the plan
+  it is in. Whether set work should stay open to them is the owner's to decide.
 - My Plan is part of Premium, so a learner without it is told of study a teacher set but cannot open the plan it is in.
