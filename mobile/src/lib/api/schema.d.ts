@@ -30543,6 +30543,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/library/files/{id}/front/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The picture a file's card shows, by its signed link */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The file's version */
+                    v: number;
+                    exp: number;
+                    sig: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The picture */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /** Keep the picture the teacher's own device drew of their file */
+        put: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description JPEG or PNG, up to 1 MB and 2000 pixels each way
+                         */
+                        front: string;
+                        /** @description The version of the file it was drawn from */
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The file has changed since, or is of a kind that isn't drawn */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a JPEG or PNG */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/library/files/{id}/versions/": {
         parameters: {
             query?: never;
@@ -87310,15 +87409,18 @@ export interface components {
             /** Format: date-time */
             at: string;
             duration_seconds: number | null;
-            /** @description The file's thumbnail; a picture file without one has a signed link to itself */
+            /** @description The picture its card shows: an uploaded thumbnail, or a signed link to the front drawn from the file or to a picture file itself */
             thumb_url: string | null;
             favorite: boolean;
+            subject: string;
+            level: string;
+            version: number;
+            /** @description A signed link to the file, for its own teacher's device to draw its front from; null once it has one or when it can't be drawn */
+            front_from: string | null;
         };
         TeacherLibrarySelected: components["schemas"]["TeacherLibraryFile"] & {
             type_label: string;
             description: string;
-            subject: string;
-            level: string;
             tags: string[];
             preview_lines: string[];
             shared: components["schemas"]["TeacherLibraryPerson"][];

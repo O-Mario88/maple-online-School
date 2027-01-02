@@ -51,13 +51,14 @@ type libFileSeed struct {
 	size                           int64
 	at                             time.Time
 	duration                       int32
-	thumb                          string // the sample's picture, for a video
+	thumb                          string // the sample's picture: a video's still, a PDF's front
+	subject, level                 string
 }
 
 type libSelectedSeed struct {
 	libFileSeed
-	subject, level, description string
-	tags, preview               []string
+	description   string
+	tags, preview []string
 }
 
 type libCollectionSeed struct {
@@ -108,6 +109,8 @@ type teacherLibraryExport struct {
 		Kind          string    `json:"kind"`
 		VideoThumb    *libAsset `json:"videoThumb"`
 		VideoDuration string    `json:"videoDuration"`
+		Subject       string    `json:"subject"`
+		Level         string    `json:"level"`
 	} `json:"files"`
 	Selected struct {
 		Title       string     `json:"title"`
@@ -272,6 +275,7 @@ func (lib *teacherLibrarySeed) readFiles(x teacherLibraryExport) error {
 		} else {
 			file.contentType = "document"
 		}
+		file.subject, file.level = f.Subject, f.Level
 		if f.VideoThumb != nil {
 			file.thumb = f.VideoThumb.Path
 		}
@@ -315,8 +319,8 @@ func (lib *teacherLibrarySeed) readSelected(x teacherLibraryExport) error {
 	if !ok {
 		return fmt.Errorf("the library has no type %q", s.Type)
 	}
-	file.contentType = ct
-	lib.selected = libSelectedSeed{libFileSeed: file, subject: s.Subject, level: s.Level, description: s.Description,
+	file.contentType, file.subject, file.level = ct, s.Subject, s.Level
+	lib.selected = libSelectedSeed{libFileSeed: file, description: s.Description,
 		tags: s.Tags, preview: sampleLibraryPreview}
 	return nil
 }
@@ -683,6 +687,10 @@ func storeLibraryFile(ctx context.Context, tx pgx.Tx, blobs media.Blobs, owner i
 	if _, err := tx.Exec(ctx, `INSERT INTO teacher_library_folder_items (folder_id, item_id, added_at) VALUES ($1, $2::uuid, $3)`, folder, id, f.at); err != nil {
 		return "", fmt.Errorf("file %s in its folder: %w", f.name, err)
 	}
+	if _, err := tx.Exec(ctx, `INSERT INTO teacher_library_item_details (item_id, subject, level, tags, preview_lines) VALUES ($1::uuid, $2, $3, '{}', '{}')`,
+		id, f.subject, f.level); err != nil {
+		return "", fmt.Errorf("the details of %s: %w", f.name, err)
+	}
 	return id, nil
 }
 
@@ -692,8 +700,8 @@ func storeSelectedFile(ctx context.Context, tx pgx.Tx, owner int64, id string, l
 	if _, err := tx.Exec(ctx, `UPDATE resources_contentitem SET description = $2 WHERE id = $1::uuid`, id, sel.description); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO teacher_library_item_details (item_id, subject, level, tags, preview_lines) VALUES ($1::uuid, $2, $3, $4, $5)`,
-		id, sel.subject, sel.level, sel.tags, sel.preview); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE teacher_library_item_details SET tags = $2, preview_lines = $3 WHERE item_id = $1::uuid`,
+		id, sel.tags, sel.preview); err != nil {
 		return fmt.Errorf("the selected file's details: %w", err)
 	}
 	for i, k := range lib.sharedWith {

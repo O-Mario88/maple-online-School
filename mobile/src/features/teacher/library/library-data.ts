@@ -33,6 +33,7 @@ export interface LibraryCategoryTile {
   id: string;
   title: string;
   countLabel: string;
+  count?: number;
   color: string;
   bg: string;
   icon: IconName;
@@ -42,6 +43,7 @@ export interface LibraryLeftFolder {
   id: string;
   title: string;
   sub: string;
+  count?: number;
   color: string;
   active: boolean;
 }
@@ -69,6 +71,12 @@ export interface LibraryFileCard {
   videoDuration?: string;
   /** The tile it counts under; the sample's files have none. */
   category?: string;
+  subject?: string;
+  level?: string;
+  favorite?: boolean;
+  /** Its newest version, and a link to draw its front from while it has none; only its own teacher is given one. */
+  version?: number;
+  drawFrom?: { uri: string; mime: string; bytes: number };
 }
 
 export interface LibrarySelectedFile {
@@ -116,7 +124,9 @@ export interface LibraryPopularRow {
 
 /** What the design draws. */
 export interface TeacherLibrary {
-  growNav: { label: string; icon: IconName; go: TeacherDest }[];
+  /** Only the sample has these two; the seeder stores them. */
+  growNav?: { label: string; icon: IconName; go: TeacherDest }[];
+  popularResources?: LibraryPopularRow[];
   storageUsed: string;
   storagePct: number;
   categories: LibraryCategoryTile[];
@@ -126,19 +136,12 @@ export interface TeacherLibrary {
   files: LibraryFileCard[];
   selectedFile: LibrarySelectedFile;
   collections: CoTeachingCollectionCard[];
-  popularResources: LibraryPopularRow[];
+  /** The files opened most, as cards with their fronts. */
+  popularFiles?: LibraryFileCard[];
 }
 
 /** The page's fixed copy and colours, the same in the design and on the API. */
 export const LIBRARY_COPY = {
-  growNav: [
-    { label: 'Storefront', icon: 'grid' as IconName, go: '/teach/storefront' as TeacherDest },
-    { label: 'Promotions', icon: 'send' as IconName, go: '/teach/storefront' as TeacherDest },
-    { label: 'Reviews', icon: 'star' as IconName, go: '/teach/storefront' as TeacherDest },
-    { label: 'Library', icon: 'book' as IconName, go: '/teach/library' as TeacherDest },
-    { label: 'Co-Teaching', icon: 'people' as IconName, go: '/teach/library' as TeacherDest },
-    { label: 'Settings', icon: 'settings' as IconName, go: '/teach/storefront' as TeacherDest },
-  ],
   categories: [
     { id: 'all', title: 'All Resources', color: Maple.blue, bg: Maple.blueSelected, icon: 'notes' as IconName },
     { id: 'worksheets', title: 'Worksheets', color: Maple.error, bg: Maple.errorSoft, icon: 'clipboard' as IconName },
@@ -204,9 +207,13 @@ function extOf(fileName: string, kind: LibraryFileKind): string {
   return (ext || kind).toUpperCase();
 }
 
+/** An address the API gives, whole. */
+function absolute(url: string, base: string): string {
+  return /^https?:\/\//.test(url) ? url : `${base.replace(/\/+$/, '')}${url}`;
+}
+
 function pictureOf(url: string | null | undefined, base: string): LibraryPhoto {
-  if (!url) return undefined;
-  return { uri: /^https?:\/\//.test(url) ? url : `${base.replace(/\/+$/, '')}${url}` };
+  return url ? { uri: absolute(url, base) } : undefined;
 }
 
 function duration(seconds: number | null): string | undefined {
@@ -232,6 +239,11 @@ function fileCard(f: ApiFile, base: string): LibraryFileCard {
     videoThumb: pictureOf(f.thumb_url, base),
     videoDuration: duration(f.duration_seconds),
     category: f.category,
+    subject: f.subject,
+    level: f.level,
+    favorite: f.favorite,
+    version: f.version,
+    drawFrom: f.front_from ? { uri: absolute(f.front_from, base), mime: f.mime, bytes: f.size_bytes } : undefined,
   };
 }
 
@@ -291,16 +303,16 @@ export function libraryFromApi(page: ApiPage, base: string = API_URL): TeacherLi
   const count = (list: { id: string; count: number }[], id: string) => list.find((t) => t.id === id)?.count ?? 0;
   const { storage, place } = page;
   return {
-    growNav: LIBRARY_COPY.growNav,
     storageUsed: `${fileSize(storage.used_bytes)} of ${fileSize(storage.quota_bytes)} used`,
     storagePct: storage.quota_bytes > 0 ? Math.min(100, Math.round((storage.used_bytes / storage.quota_bytes) * 100)) : 0,
-    categories: LIBRARY_COPY.categories.map((c) => ({ ...c, countLabel: plural(count(page.categories, c.id), 'file') })),
+    categories: LIBRARY_COPY.categories.map((c) => ({ ...c, count: count(page.categories, c.id), countLabel: plural(count(page.categories, c.id), 'file') })),
     leftFolders: LIBRARY_COPY.sections.map((sec) => {
       const n = count(page.sections, sec.id);
       return {
         id: sec.id,
         title: sec.title,
         color: sec.color,
+        count: n,
         sub: sec.id === 'favorites' ? plural(n, 'item') : plural(n, 'folder'),
         active: !place.trash && place.section === sec.id,
       };
@@ -332,16 +344,7 @@ export function libraryFromApi(page: ApiPage, base: string = API_URL): TeacherLi
         extraCount: more(c.teachers, shown.length) || undefined,
       };
     }),
-    popularResources: page.popular.map((f) => {
-      const kind = kindOf(f.file_name, f.mime);
-      return {
-        id: f.id,
-        title: shownName(f),
-        meta: `${fileSize(f.size_bytes)} • ${libraryDay(f.at)}`,
-        badgeColor: LIBRARY_COPY.kinds[kind].color,
-        badgeText: LIBRARY_COPY.kinds[kind].text,
-      };
-    }),
+    popularFiles: page.popular.map((f) => fileCard(f, base)),
   };
 }
 

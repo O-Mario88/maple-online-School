@@ -25,9 +25,9 @@ const sampleTeacherLibrary = `{
     {"title": "Past Papers 2020–2024", "filesLabel": "24 files", "folderColor": "#FCD34D", "badgeBg": "#DC3545"},
     {"title": "Exam Revision", "filesLabel": "10 files", "folderColor": "#FCD34D", "badgeBg": "#D97706"}],
   "files": [
-    {"title": "O-Level Maths\nPast Paper 2023.pdf", "meta": "PDF • 2.4 MB", "date": "12 Oct 2026", "kind": "pdf"},
-    {"title": "Algebra Worksheet\n1.docx", "meta": "DOCX • 350 KB", "date": "8 Oct 2026", "kind": "docx"},
-    {"title": "Solving Equations\nVideo Lesson.mp4", "meta": "MP4 • 120 MB", "date": "5 Oct 2026", "kind": "mp4",
+    {"subject": "Mathematics", "level": "Senior 4", "title": "O-Level Maths\nPast Paper 2023.pdf", "meta": "PDF • 2.4 MB", "date": "12 Oct 2026", "kind": "pdf"},
+    {"subject": "Mathematics", "level": "Senior 4", "title": "Algebra Worksheet\n1.docx", "meta": "DOCX • 350 KB", "date": "8 Oct 2026", "kind": "docx"},
+    {"subject": "Mathematics", "level": "Senior 4", "title": "Solving Equations\nVideo Lesson.mp4", "meta": "MP4 • 120 MB", "date": "5 Oct 2026", "kind": "mp4",
      "videoThumb": {"$asset": "assets/images/mock/teacher-home-live.jpg"}, "videoDuration": "15:24"}],
   "selectedFile": {
     "title": "Functions Worksheet 3.docx", "meta": "DOCX • 420 KB • 8 Oct 2026", "type": "Worksheet",
@@ -75,6 +75,11 @@ func TestTheSampleResourceLibraryIsReadAsRecords(t *testing.T) {
 	if paper.name != "O-Level Maths Past Paper 2023.pdf" || paper.title != "O-Level Maths Past Paper 2023" || paper.size != 2_400_000 ||
 		paper.contentType != "mock_exam" || paper.mime != "application/pdf" || !paper.at.Equal(time.Date(2026, 10, 12, 9, 0, 0, 0, kampala)) {
 		t.Errorf("past paper: %+v", paper)
+	}
+	for _, f := range lib.files {
+		if f.subject != "Mathematics" || f.level != "Senior 4" {
+			t.Errorf("%s is for %q %q", f.name, f.subject, f.level)
+		}
 	}
 	if w := lib.files[1]; w.size != 350_000 || w.contentType != "worksheet" {
 		t.Errorf("worksheet: %+v", w)

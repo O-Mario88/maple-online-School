@@ -1,35 +1,28 @@
 /**
- * Teach › Library in real builds: the approved design (TeacherLibraryDesk on a desk, TeacherLibraryPhone on a
- * phone) in its own frame, on the teacher's Resource Library from the Go API. The sections, folders, crumbs,
- * collections and Trash open those places; a file opens on the right; Upload picks a file and keeps it where
- * the teacher is; New Folder and New Collection make them; Open and Download hand out signed links; Share and
+ * Teach › Library in real builds: the Library's own layout (TeacherShelf) on the teacher's Resource Library from
+ * the Go API. The sections, folders, crumbs, collections and Trash open those places; a file's details open in a
+ * small box; Upload picks a file and keeps it where the teacher is; New Folder and New Collection make them; Open and Download hand out signed links; Share and
  * Manage choose colleagues; the ••• button favourites, trashes or restores the file.
  */
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
-import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
+import { Body, Button, ErrorText, Loading } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Space } from '@/constants/maple';
 import { Choice, Choices, Input } from '@/features/shared/DesignForm';
 import { useFormClasses } from '@/features/teacher/activity-form/form-api';
-import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
-import { TeacherPage } from '@/features/teacher/frame/TeacherPage';
 import { API_URL } from '@/lib/api/client';
 import { pickUpload } from '@/lib/pick-file';
 import { toast } from '@/lib/toast';
 
+import type { TeacherLibraryLive } from './library-actions';
 import { useLibraryActions, useLibraryColleagues, useTeacherLibrary } from './library-api';
 import { trashWarning, versionRows } from './file-versions';
 import { type LibraryPlace, type LibrarySection, libraryFromApi, newFolderHome, placeOfCrumb, shownName } from './library-data';
 import { NewVersion } from './NewVersion';
-import {
-  TEACHER_LIBRARY_REF_WIDTH,
-  TeacherLibraryDesk,
-  type TeacherLibraryLive,
-  TeacherLibraryPhone,
-} from './TeacherLibraryViews';
+import { TeacherShelf } from './shelf/TeacherShelf';
 
 const FILE_TYPES = '.pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.mp4';
 
@@ -50,8 +43,6 @@ export function LiveResourceLibrary() {
   const query = useTeacherLibrary(place);
   const actions = useLibraryActions();
   const classes = useFormClasses().data;
-  const { wide } = useShell();
-  const person = useTeacherMe();
   const router = useRouter();
 
   const page = query.data;
@@ -116,8 +107,14 @@ export function LiveResourceLibrary() {
       addVersion: () => setDialog('version'),
       libraryReview: () => router.push('/library-review'),
       more: () => (selected ? setDialog('more') : toast('Choose a file first.')),
-      filter: () => toast('Choose a file type above to show only those files.'),
       upgradeStorage: () => toast('Every teacher keeps up to 10 GB; more storage isn’t offered yet.'),
+      favorite: (file, on) => {
+        actions.setFavorite(file.id, on).then(
+          () => toast(on ? 'Added to your favorites.' : 'Removed from your favorites.'),
+          (e: unknown) => toast(messageOf(e)),
+        );
+      },
+      saveFront: (file, front) => actions.saveFront(file.id, file.version ?? 1, front),
     };
   }, [page, classes, selected, go, actions, openLink, router]);
 
@@ -178,19 +175,9 @@ export function LiveResourceLibrary() {
     </>
   );
 
-  if (!wide) {
-    return (
-      <>
-        <TeacherLibraryPhone lib={lib} me={person} live={live} />
-        {sheets}
-      </>
-    );
-  }
   return (
     <>
-      <TeacherPage refWidth={TEACHER_LIBRARY_REF_WIDTH}>
-        <TeacherLibraryDesk lib={lib} me={person} live={live} />
-      </TeacherPage>
+      <TeacherShelf lib={lib} live={live} trash={page.place.trash} />
       {sheets}
     </>
   );

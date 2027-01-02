@@ -2,7 +2,7 @@
  * API calls for Teach › Library (/teach/library), the teacher's Resource Library on the Go API:
  * - GET /api/v1/teacher/library/ at a folder, collection, section or the trash
  * - POST folders/, collections/ and files/ (multipart upload); GET colleagues/
- * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT), versions/ (POST), versions/{n}/open/
+ * - files/{id}/: DELETE (trash), restore/, open/, download/, favorite/ (PUT, DELETE), shares/ (PUT), versions/ (POST), versions/{n}/open/, front/ (PUT)
  */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -178,13 +178,29 @@ export function useLibraryActions() {
     [refresh],
   );
 
+  const saveFront = useCallback(
+    async (id: string, version: number, front: { blob: Blob; name: string }) => {
+      const form = new FormData();
+      form.append('version', String(version));
+      addFile(form, 'front', front.blob, front.name);
+      const { error } = await api.PUT('/api/v1/teacher/library/files/{id}/front/', {
+        params: { path: { id } },
+        body: form as never,
+        bodySerializer: (body: unknown) => body as FormData,
+      });
+      if (error) throw new Error(problem(error, 'Could not keep that cover.'));
+      await refresh();
+    },
+    [refresh],
+  );
+
   const versionLink = useCallback(async (id: string, version: number) => {
     const { data, error } = await api.POST('/api/v1/teacher/library/files/{id}/versions/{version}/open/', { params: { path: { id, version } } });
     if (error || !data) throw new Error(problem(error, 'Could not open that version.'));
     return data.url;
   }, []);
 
-  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share, addVersion, versionLink };
+  return { createFolder, createCollection, upload, link, setFavorite, trash, restore, share, addVersion, versionLink, saveFront };
 }
 
 export function useLibraryColleagues(enabled: boolean) {

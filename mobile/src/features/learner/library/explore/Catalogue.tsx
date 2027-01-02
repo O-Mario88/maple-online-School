@@ -71,10 +71,11 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   );
 }
 
-function Tabs({ tab, onTab }: { tab: CatalogueTab; onTab: (t: CatalogueTab) => void }) {
+/** The orders across the top of the cards; the teacher's library has its own in the same row. */
+export function CatalogueTabs<T extends string>({ tabs, tab, onTab }: { tabs: readonly { key: T; label: string }[]; tab: T; onTab: (t: T) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs} role="tablist">
-      {CATALOGUE_TABS.map((t) => {
+      {tabs.map((t) => {
         const on = t.key === tab;
         return (
           <Pressable key={t.key} onPress={() => onTab(t.key)} style={[styles.tab, on && styles.tabOn]} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}>
@@ -86,7 +87,7 @@ function Tabs({ tab, onTab }: { tab: CatalogueTab; onTab: (t: CatalogueTab) => v
   );
 }
 
-function LayoutSwitch({ layout, onLayout }: { layout: CardLayout; onLayout: (l: CardLayout) => void }) {
+export function LayoutSwitch({ layout, onLayout }: { layout: CardLayout; onLayout: (l: CardLayout) => void }) {
   const choice = (l: CardLayout, icon: 'grid' | 'list', label: string) => (
     <Pressable onPress={() => onLayout(l)} style={[styles.switch, layout === l && styles.switchOn]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: layout === l }}>
       <Icon name={icon} size={16} color={layout === l ? Maple.white : Maple.navy} />
@@ -126,7 +127,7 @@ export function Catalogue(p: CatalogueProps) {
         </View>
       ) : null}
       <View style={styles.head}>
-        <Tabs tab={p.tab} onTab={p.onTab} />
+        <CatalogueTabs tabs={CATALOGUE_TABS} tab={p.tab} onTab={p.onTab} />
         <View style={styles.headRight}>
           {p.allApproved ? (
             <View style={styles.approved} accessible accessibilityLabel="Every book here is academically approved: a reviewer checked it against the curriculum">

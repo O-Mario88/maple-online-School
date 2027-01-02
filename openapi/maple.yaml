@@ -11261,6 +11261,46 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/front/:
+    get:
+      summary: The picture a file's card shows, by its signed link
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: v, required: true, schema: { type: integer }, description: The file's version }
+        - { in: query, name: exp, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: sig, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Keep the picture the teacher's own device drew of their file
+      parameters:
+        - { $ref: "#/components/parameters/TeacherWorkspace" }
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [front, version]
+              properties:
+                front: { type: string, format: binary, description: "JPEG or PNG, up to 1 MB and 2000 pixels each way" }
+                version: { type: integer, description: The version of the file it was drawn from }
+      responses:
+        "204": { description: Kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The file has changed since, or is of a kind that isn't drawn" }
+        "415": { description: Not a JPEG or PNG }
   /api/v1/teacher/library/files/{id}/versions/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -40665,7 +40705,7 @@ components:
         photo_url: { type: string, nullable: true }
     TeacherLibraryFile:
       type: object
-      required: [id, title, file_name, mime, content_type, category, size_bytes, at, duration_seconds, thumb_url, favorite]
+      required: [id, title, file_name, mime, content_type, category, size_bytes, at, duration_seconds, thumb_url, favorite, subject, level, version, front_from]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -40676,18 +40716,20 @@ components:
         size_bytes: { type: integer, format: int64 }
         at: { type: string, format: date-time }
         duration_seconds: { type: integer, nullable: true }
-        thumb_url: { type: string, nullable: true, description: "The file's thumbnail; a picture file without one has a signed link to itself" }
+        thumb_url: { type: string, nullable: true, description: "The picture its card shows: an uploaded thumbnail, or a signed link to the front drawn from the file or to a picture file itself" }
         favorite: { type: boolean }
+        subject: { type: string }
+        level: { type: string }
+        version: { type: integer }
+        front_from: { type: string, nullable: true, description: "A signed link to the file, for its own teacher's device to draw its front from; null once it has one or when it can't be drawn" }
     TeacherLibrarySelected:
       allOf:
         - $ref: "#/components/schemas/TeacherLibraryFile"
         - type: object
-          required: [type_label, description, subject, level, tags, preview_lines, shared, can_manage, archived, versions, used_in]
+          required: [type_label, description, tags, preview_lines, shared, can_manage, archived, versions, used_in]
           properties:
             type_label: { type: string }
             description: { type: string }
-            subject: { type: string }
-            level: { type: string }
             tags: { type: array, items: { type: string } }
             preview_lines: { type: array, items: { type: string } }
             shared: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }

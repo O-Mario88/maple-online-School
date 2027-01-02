@@ -22,7 +22,7 @@ const THUMB_WIDTH = 72;
 const LABEL_RATIO = 0.05;
 const MIN_LABEL = 7;
 /** The foot's words, and a small-caps letter's width (with its tracking) as a share of its size, so they keep to one line. */
-const FOOT = 'MAPLE EDITIONS';
+const MAPLE_IMPRINT = { head: 'MAPLE', foot: 'MAPLE EDITIONS' } as const;
 const CAPS_LETTER = 0.78;
 
 export interface CoverBook {
@@ -38,9 +38,11 @@ interface BookCoverProps {
   width: number;
   height: number;
   style?: StyleProp<ViewStyle>;
+  /** The small capitals at its top and foot: Maple's own, unless the file is a teacher's. */
+  imprint?: { readonly head: string; readonly foot: string };
 }
 
-export function BookCover({ b, width, height, style }: BookCoverProps) {
+export function BookCover({ b, width, height, style, imprint = MAPLE_IMPRINT }: BookCoverProps) {
   const box = [styles.box, { width, height }, style];
   const look = coverStyle(b);
   const Art = MOTIF_ART[look.motif];
@@ -49,7 +51,7 @@ export function BookCover({ b, width, height, style }: BookCoverProps) {
   const words = cardTitle(b);
   const title = coverTitleSize(words, width);
   const pad = Math.round(width * 0.08);
-  const foot = Math.min(label, Math.floor((width - pad * 2) / (FOOT.length * CAPS_LETTER)));
+  const foot = Math.min(label, Math.floor((width - pad * 2) / (imprint.foot.length * CAPS_LETTER)));
   const level = shortLevel(b.level) || '•';
   return (
     <View style={[box, { backgroundColor: look.ground }]} accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
@@ -62,7 +64,7 @@ export function BookCover({ b, width, height, style }: BookCoverProps) {
       ) : (
         <View style={[styles.fill, { padding: pad }]}>
           <View style={[styles.topRow, { borderBottomColor: look.accent }]}>
-            <Text style={[styles.label, { fontSize: label }]}>MAPLE</Text>
+            <Text style={[styles.label, { fontSize: label }]}>{imprint.head}</Text>
             <Text style={[styles.label, { fontSize: label, color: look.accent }]}>{level}</Text>
           </View>
           <Text style={[styles.label, styles.subject, { fontSize: label, color: look.accent }]} numberOfLines={1}>
@@ -78,7 +80,7 @@ export function BookCover({ b, width, height, style }: BookCoverProps) {
           </View>
           <View style={[styles.foot, { borderTopColor: look.accent }]}>
             <Text style={[styles.label, { fontSize: foot }]} numberOfLines={1}>
-              {FOOT}
+              {imprint.foot}
             </Text>
           </View>
         </View>
