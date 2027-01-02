@@ -18,6 +18,8 @@ const MOST = 6;
 const LONGEST = 365;
 const ORDER = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'] as const;
 
+const isMaples = (days: readonly number[], endOfTerm: boolean): boolean => endOfTerm && days.join() === MAPLE_DAYS.join();
+
 /** What is wrong with the days as typed, or the days themselves. */
 export function daysTyped(typed: readonly string[]): { readonly days: number[] } | { readonly problem: string } {
   const days = typed.map((t) => (/^\d{1,3}$/.test(t.trim()) ? Number(t) : 0));
@@ -44,7 +46,7 @@ function DaysForm({ school, checks, onClose }: { readonly school: number; readon
   const [endOfTerm, setEndOfTerm] = useState(checks.end_of_term);
   const [problem, setProblem] = useState<string | null>(null);
   const editable = checks.can_change;
-  const own = typed.join() !== MAPLE_DAYS.join() || !endOfTerm;
+  const own = !isMaples(typed.map(Number), endOfTerm);
   const send = async () => {
     const read = daysTyped(typed);
     if ('problem' in read) {
@@ -95,7 +97,7 @@ function DaysForm({ school, checks, onClose }: { readonly school: number; readon
         <CheckRow label="Near the end of term too" detail="Two weeks before the term ends" checked={endOfTerm} onChange={(on) => (editable ? setEndOfTerm(on) : undefined)} />
       </View>
       <View style={st.note}>
-        <Text style={ui.text}>{`${checks.version === 0 ? 'These are Maple’s days.' : 'Your school set these days.'} They are not NCDC’s, and they change no mark. A skill that has slipped goes back in the learner’s plan.`}</Text>
+        <Text style={ui.text}>{`${isMaples(checks.days, checks.end_of_term) ? 'These are Maple’s days.' : 'Your school set these days.'} They are not NCDC’s, and they change no mark. A skill that has slipped goes back in the learner’s plan.`}</Text>
       </View>
     </Drawer>
   );
