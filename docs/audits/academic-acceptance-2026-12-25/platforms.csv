@@ -94,8 +94,8 @@ VID04,Shorts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 VID05,Schedule a class,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,a teacher scheduled a class of 45 minutes; all eight learners were told. A past time and a missing meeting link are refused
 VID06,Move it,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,moved it from 10:00 AM to 2:00 PM with a reason; the calendar and the learners notices say so
 VID07,Cancel it,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"cancelled it with a reason; eight learners and the two linked parents were told, and it left the calendar"
-VID08,"Join, drop, join again",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-VID09,End it,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+VID08,"Join, drop, join again",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"joined, came back, joined again: one attendance row. The class room was a local page, not a real meeting"
+VID09,End it,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"the teacher ended it for everyone after being asked. The phone clock was unreadable on the navy bar, fixed"
 VID10,Publish the recording,PASS,"31 Dec, retest.md, after a fix",PASS,the recording opened from Recorded Live Lessons,PASS,the recording opened from Recorded Live Lessons
 VID11,Microsoft Teams join,BLOCKED,needs the school's Microsoft 365 account,NOT RUN,,NOT RUN,
 VID12,Join another school's class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
@@ -135,7 +135,7 @@ SM04,Interrupted upload,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SM05,See the handed-in version,PASS,"25 or 30 Dec, handoffs.csv",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 SM06,Mark by the rubric,PASS,"25 or 30 Dec, handoffs.csv",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner",PASS,"work handed in on the other phone was read and marked by the rubric, and the mark reached the learner"
 SM07,A mark over the maximum,PASS,"25 or 30 Dec, handoffs.csv",PASS,the marks stop at each criterion's maximum,PASS,the marks stop at each criterion's maximum
-SM08,"Draft, finish, release",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,NOT RUN,
+SM08,"Draft, finish, release",PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,two of four criteria saved as a draft and found again; the learner saw no mark until it was finished and released
 SM09,Change a released mark,PASS,"31 Dec, retest.md, after a fix",PASS,a released mark changes only with a reason; the old one is kept,PASS,a released mark changes only with a reason; the old one is kept
 SM10,Two teachers mark at once,PASS,"25 or 30 Dec, handoffs.csv",N/A,"the server decides it, the same for every device",N/A,"the server decides it, the same for every device"
 SM11,Open another teacher's queue,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,another teacher's assignment: not found
@@ -163,12 +163,12 @@ SQ10,Resources and unread counts,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS
 SQ11,Plan and hold a session,PASS,"31 Dec, retest.md, after a fix",NOT RUN,,PASS,"planned a session with its question, and closed an earlier one with a summary; each changed the list of planned sessions"
 SQ12,Individual marks,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
 SQ13,Open a squad of another class,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a squad that is not theirs is not found
-PJ01,Create a project with milestones and teams,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PJ01,Create a project with milestones and teams,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"a project for a group of two: an unnamed group and a third member are refused, each with its reason; the pair saw the project at once"
 PJ02,"Plan, milestone, evidence",PASS,"25 or 30 Dec, handoffs.csv",PASS,milestones handed in,PASS,milestones handed in
-PJ03,A teammate saves at the same time,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
-PJ04,"Final report, defence",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PJ03,A teammate saves at the same time,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"two learners saved the same step at once; both of their words were kept and the second was told. The message stood under the wrong step, fixed"
+PJ04,"Final report, defence",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"the final report handed in, then the learner answered the defence and their own part"
 PJ05,"Review, return, mark",PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"a step sent back with a note and one accepted; the report returned, handed in again and assessed; no level chosen is refused by name; the team left the queue"
-PJ06,Verify a practical,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,
+PJ06,Verify a practical,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,a supervised practical done by a learner; marking it is refused until the teacher says how they saw it
 PJ07,The board,PASS,"25 or 30 Dec, handoffs.csv",PASS,the board lists the projects and opens each at its top,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ08,Portfolio,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,PASS,"23 pieces of work: 4 activities, 2 projects, 3 exercises, 14 assignments"
 PJ09,Showcase: approve and withdraw,PASS,"25 or 30 Dec, handoffs.csv",NOT RUN,,NOT RUN,

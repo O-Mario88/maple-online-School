@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -453,6 +454,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
   // The page holds still while a stroke is drawn: on Android the scroll view would otherwise take the drag over.
   const [stroking, setStroking] = useState(false);
   const clock = useHostClock(h, false);
+  const inFront = useIsFocused();
   const insets = useSafeAreaInsets();
 
   const dock: { key: string; icon: IconName; label: string; on: boolean; onPress: () => void }[] = [
@@ -465,6 +467,7 @@ export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
 
   return (
     <View style={p.root}>
+      {inFront ? <StatusBar style="light" /> : null}
       <View style={[p.header, { paddingTop: insets.top + 8 }]}>
         <View style={p.headerTop}>
           <View style={p.flex}>

@@ -95,7 +95,7 @@ This is how it stood at the verdict. **On 1 January 2027, on the web:** 221 of t
 
 - **Still blocked:** joining a real Teams call (VID11); a book saved for offline use, and a download cut short (READ08, READ09), because offline learning is switched off; captions on a real recording (VID02), because Maple stores none; the date a late mark counts from (PR07), because no learner in the audit has enough marked work in one topic for it to get a score.
 - **No longer missing:** the 15 pages are built, the book checks and the Library's were run again, TalkBack and both phone apps were tried.
-- **Still true:** the unproven operations, no separate reviewer, no stated time limits, VoiceOver, and a built app on a phone in the hand. Most of the checks were not done inside the phone apps: 31 pass on the iPhone and 73 on Android, and the rest say NOT RUN there.
+- **Still true:** the unproven operations, no separate reviewer, no stated time limits, VoiceOver, and a built app on a phone in the hand. Most of the checks were not done inside the phone apps: 31 pass on the iPhone and 80 on Android, and the rest say NOT RUN there.
 
 - **No page exists** for 15 of the 226 checks written from the brief, though the server can often already do it. They need a picture and approval before they are built; each is marked "Draw first" in defects.md.
 - **Blocked:** a real Microsoft Teams call, its recording and its attendance, because there is no test account.

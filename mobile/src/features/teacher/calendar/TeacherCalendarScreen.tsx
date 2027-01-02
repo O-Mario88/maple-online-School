@@ -9,6 +9,7 @@ import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Icon } from '@/components/icon';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Button, Chip, ChipRow, ErrorText, Loading, Tap, Type, useShell, useStandardPage } from '@/components/ui';
+import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { IconDisc, Panel, Tinted } from '@/features/learner/home/DashboardKit';
@@ -388,16 +389,18 @@ function DayTimeline({
   onAddOnDay: (dayIndex: number) => void;
 }) {
   const activeDay = days[selectedDay] ?? days[0];
+  const [strip, placed] = useOpenTabInView(activeDay.iso);
   const dayEvents = events.filter((e) => e.day === activeDay.index).sort((a, b) => a.start - b.start);
 
   return (
     <View style={s.dayTimeline}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.dayStrip}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.dayStrip}>
         {days.map((d) => {
           const on = d.index === selectedDay;
           return (
             <Tap
               key={d.iso}
+              onLayout={placed(d.iso)}
               onPress={() => onSelectDay(d.index)}
               selected={on}
               hint={d.label}

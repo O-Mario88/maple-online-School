@@ -578,7 +578,9 @@ export const s = StyleSheet.create({
     position: 'relative',
   },
   // Pinned to the tile's edges: a 100% height does not resolve inside flex-stretched tiles on iOS and Android.
+  // Square: the tile itself is rounded, and a blank face in a rounded tile of its own left dark corners.
   tileImg: {
+    borderRadius: 0,
     position: 'absolute',
     top: 0,
     right: 0,

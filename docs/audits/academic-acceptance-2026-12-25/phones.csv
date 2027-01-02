@@ -21,9 +21,13 @@ J06d,android,PASS,the parent was told and read the mark
 J06d,iphone,PASS,the parent was told and read the mark
 LIB05,android,PASS,"a search with no match says so, and clearing it brings the books back"
 LIB10,android,PASS,forwards to the library
+PJ01,android,PASS,"a project for a group of two: an unnamed group and a third member are refused, each with its reason; the pair saw the project at once"
 PJ02,android,PASS,milestones handed in
 PJ02,iphone,PASS,milestones handed in
+PJ03,android,PASS,"two learners saved the same step at once; both of their words were kept and the second was told. The message stood under the wrong step, fixed"
+PJ04,android,PASS,"the final report handed in, then the learner answered the defence and their own part"
 PJ05,android,PASS,"a step sent back with a note and one accepted; the report returned, handed in again and assessed; no level chosen is refused by name; the team left the queue"
+PJ06,android,PASS,a supervised practical done by a learner; marking it is refused until the teacher says how they saw it
 PJ07,android,PASS,"the board counts 2 in progress, 1 upcoming and lists them"
 PJ07,iphone,PASS,the board lists the projects and opens each at its top
 PJ08,android,PASS,"23 pieces of work: 4 activities, 2 projects, 3 exercises, 14 assignments"
@@ -63,6 +67,7 @@ SM06,iphone,PASS,"work handed in on the other phone was read and marked by the r
 SM07,android,PASS,the marks stop at each criterion's maximum
 SM07,iphone,PASS,the marks stop at each criterion's maximum
 SM07,iphone,PASS,the marks stop at each criterion's maximum
+SM08,android,PASS,two of four criteria saved as a draft and found again; the learner saw no mark until it was finished and released
 SM09,android,PASS,a released mark changes only with a reason; the old one is kept
 SM09,iphone,PASS,"a released 16 became 18, only with a reason; the 16 is kept as version 1, and the parent was told the new mark and why"
 SM09,iphone,PASS,a released mark changes only with a reason; the old one is kept
@@ -104,5 +109,7 @@ VID03,iphone,PASS,"the place was kept in every way of leaving, and on another de
 VID05,android,PASS,a teacher scheduled a class of 45 minutes; all eight learners were told. A past time and a missing meeting link are refused
 VID06,android,PASS,moved it from 10:00 AM to 2:00 PM with a reason; the calendar and the learners notices say so
 VID07,android,PASS,"cancelled it with a reason; eight learners and the two linked parents were told, and it left the calendar"
+VID08,android,PASS,"joined, came back, joined again: one attendance row. The class room was a local page, not a real meeting"
+VID09,android,PASS,"the teacher ended it for everyone after being asked. The phone clock was unreadable on the navy bar, fixed"
 VID10,android,PASS,the recording opened from Recorded Live Lessons
 VID10,iphone,PASS,the recording opened from Recorded Live Lessons

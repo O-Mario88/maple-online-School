@@ -18,6 +18,7 @@ const ROWS = [
   'teacher/learners/TeacherLearnersScreen.tsx',
   'teacher/marking/SubmissionCard.tsx',
   'school/academics/StructureParts.tsx',
+  'teacher/calendar/TeacherCalendarScreen.tsx',
 ];
 
 /** Rows drawn by the shared UnderTabs, which hands each tab's place on. */
