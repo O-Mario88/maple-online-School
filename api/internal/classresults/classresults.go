@@ -33,6 +33,7 @@ const (
 	// The classes by topic, and one topic by its outcomes.
 	pathOutcomes = "/api/v1/teacher/outcomes/"
 	pathTopic    = pathOutcomes + "{topic}/"
+	pathSupport  = "/api/v1/teacher/support/"
 
 	maxClasses = 40
 )
@@ -106,6 +107,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathStudy, h.study)
 		r.Get(pathOutcomes, h.outcomes)
 		r.Get(pathTopic, h.topic)
+		r.Get(pathSupport, h.support)
 	})
 }
 

@@ -22,9 +22,11 @@ export interface Filters {
   readonly kind: string;
   readonly topic: string;
   readonly band: string;
+  /** What a line of support is waiting for. */
+  readonly stage: string;
 }
 
-export const NO_FILTERS: Filters = { group: '', subject: '', term: '', kind: '', topic: '', band: '' };
+export const NO_FILTERS: Filters = { group: '', subject: '', term: '', kind: '', topic: '', band: '', stage: '' };
 
 export interface Choice {
   readonly key: string;

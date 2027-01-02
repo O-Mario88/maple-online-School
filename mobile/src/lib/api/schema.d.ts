@@ -28268,6 +28268,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/support/": {
+        parameters: {
+            query?: {
+                /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                classes?: string;
+            };
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the teacher set for learners of their classes, and the stage each has reached
+         * @description Things set at one time for the same learners on the same outcome are one line, and what needs the teacher comes first. Finishing the study closes nothing; the marked work after it does.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The classes to read, by number and split by commas; every one of the teacher's here when left out. */
+                    classes?: string;
+                    /** @description Only what was set in this term. */
+                    term?: number;
+                };
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The support */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            support: components["schemas"]["SupportLine"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/outcomes/": {
         parameters: {
             query?: {
@@ -86353,6 +86411,57 @@ export interface components {
             /** @description How many were given it */
             learners: number;
             summary: components["schemas"]["ClassResultSummary"];
+        };
+        SupportLine: {
+            key: string;
+            subject: string;
+            topic: string;
+            /** Format: int64 */
+            topic_id: number | null;
+            outcome: string;
+            /** Format: int64 */
+            outcome_id: number | null;
+            /** @enum {string} */
+            purpose: "support" | "consolidation" | "challenge" | "exam_practice" | "diagnostic";
+            /** @description The class it was set for; empty for chosen learners */
+            class: string;
+            /** @description The squad it was set for; empty for chosen learners */
+            squad: string;
+            /** Format: date */
+            set_on: string;
+            /** @description A date or empty */
+            due_on: string;
+            /** @description A date or empty */
+            review_on: string;
+            /** @enum {string} */
+            stage: "in_progress" | "waiting" | "needs_you" | "improved" | "kept";
+            finished: number;
+            checked: number;
+            improved: number;
+            kept: number;
+            /** @description The first day one of them shows it again, or empty */
+            next_on: string;
+            studies: {
+                /** Format: int64 */
+                id: number;
+                kind: string;
+                title: string;
+            }[];
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @enum {string} */
+                stage: "in_progress" | "finished" | "needs_you" | "improved" | "kept";
+                /** @enum {string} */
+                reason: "" | "talk" | "missed" | "slipped" | "blocked";
+                /** @enum {string} */
+                before: "" | "demonstrating" | "developing" | "further_practice";
+                /** @enum {string} */
+                level: "" | "demonstrating" | "developing" | "further_practice";
+                /** @description A date or empty */
+                next_on: string;
+            }[];
         };
         TopicStanding: {
             /** Format: int64 */

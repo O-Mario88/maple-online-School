@@ -1,4 +1,4 @@
-/** The results tabs' reads and writes: GET teacher/results/, GET teacher/outcomes/, GET teacher/study-options/, POST teacher/study-recommendations/. */
+/** The results tabs' reads and writes: GET teacher/results/, GET teacher/outcomes/, GET teacher/support/, GET teacher/study-options/, POST teacher/study-recommendations/. */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
@@ -8,6 +8,7 @@ import { useFreshInFront } from '@/lib/api/fresh-in-front';
 import { newIdempotencyKey } from '@/lib/api/use-submit';
 
 import type { Topic, TopicDetail } from './outcomes-data';
+import type { Support } from './support-data';
 import type { Results, StudyOption, StudyOptions, Target, Purpose, WorkResult } from './results-data';
 
 const KEY = ['teacher', 'results'] as const;
@@ -62,6 +63,18 @@ export function useTopic(topic: number, classes: readonly number[], asked: boole
       queryKey: [...KEY, 'topic', topic, classes.join(',')],
       queryFn: async (): Promise<TopicDetail> => take(await api.GET('/api/v1/teacher/outcomes/{topic}/', { params: { path: { topic }, query: among(classes) } }), 'Could not load the topic.'),
       enabled: asked && topic > 0,
+    }),
+  );
+}
+
+/** What the teacher set for learners of the classes, and where it stands. */
+export function useSupport(classes: readonly number[], term: string, asked: boolean) {
+  return useFreshInFront(
+    useQuery({
+      queryKey: [...KEY, 'support', classes.join(','), term],
+      queryFn: async (): Promise<readonly Support[]> => take(await api.GET('/api/v1/teacher/support/', { params: { query: { ...among(classes), ...(term ? { term: Number(term) } : {}) } } }), 'Could not load what you have set.').support,
+      enabled: asked,
+      placeholderData: keepPreviousData,
     }),
   );
 }
@@ -171,7 +184,7 @@ export function useSetStudy() {
       each.push({ title: o.title, refused: done.excluded });
     }
     keys.current = new Map();
-    await client.invalidateQueries({ queryKey: [...KEY, 'study'] });
+    await Promise.all(['study', 'support'].map((part) => client.invalidateQueries({ queryKey: [...KEY, part] })));
     return { learners, leftOut: leftOutOf(each) };
   };
 }

@@ -10457,6 +10457,30 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/support/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+      - { in: query, name: classes, required: false, description: "The classes to read, by number and split by commas; every one of the teacher's here when left out.", schema: { type: string } }
+    get:
+      summary: What the teacher set for learners of their classes, and the stage each has reached
+      description: >-
+        Things set at one time for the same learners on the same outcome are one line, and what needs the teacher comes
+        first. Finishing the study closes nothing; the marked work after it does.
+      parameters:
+        - { in: query, name: term, required: false, description: "Only what was set in this term.", schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The support
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [support]
+                properties:
+                  support: { type: array, items: { $ref: "#/components/schemas/SupportLine" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/outcomes/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -40062,6 +40086,50 @@ components:
         marked_at: { type: [string, "null"], format: date-time }
         learners: { type: integer, description: How many were given it }
         summary: { $ref: "#/components/schemas/ClassResultSummary" }
+    SupportLine:
+      type: object
+      required: [key, subject, topic, topic_id, outcome, outcome_id, purpose, class, squad, set_on, due_on, review_on, stage, finished, checked, improved, kept, next_on, studies, learners]
+      properties:
+        key: { type: string }
+        subject: { type: string }
+        topic: { type: string }
+        topic_id: { type: integer, format: int64, nullable: true }
+        outcome: { type: string }
+        outcome_id: { type: integer, format: int64, nullable: true }
+        purpose: { type: string, enum: [support, consolidation, challenge, exam_practice, diagnostic] }
+        class: { type: string, description: The class it was set for; empty for chosen learners }
+        squad: { type: string, description: The squad it was set for; empty for chosen learners }
+        set_on: { type: string, format: date }
+        due_on: { type: string, description: A date or empty }
+        review_on: { type: string, description: A date or empty }
+        stage: { type: string, enum: [in_progress, waiting, needs_you, improved, kept] }
+        finished: { type: integer }
+        checked: { type: integer }
+        improved: { type: integer }
+        kept: { type: integer }
+        next_on: { type: string, description: "The first day one of them shows it again, or empty" }
+        studies:
+          type: array
+          items:
+            type: object
+            required: [id, kind, title]
+            properties:
+              id: { type: integer, format: int64 }
+              kind: { type: string }
+              title: { type: string }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, stage, reason, before, level, next_on]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              stage: { type: string, enum: [in_progress, finished, needs_you, improved, kept] }
+              reason: { type: string, enum: ["", talk, missed, slipped, blocked] }
+              before: { type: string, enum: ["", demonstrating, developing, further_practice] }
+              level: { type: string, enum: ["", demonstrating, developing, further_practice] }
+              next_on: { type: string, description: A date or empty }
     TopicStanding:
       type: object
       required: [id, name, strand, level, subject, learners, tried, assessed, average, band]

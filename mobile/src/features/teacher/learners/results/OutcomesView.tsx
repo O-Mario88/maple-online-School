@@ -17,7 +17,7 @@ import { countOf } from '@/lib/plural';
 import { FilterRow } from './FilterRow';
 import { assessedWords, countWords, LEVEL, type Outcome, placeWords, type Topic, type TopicDetail, topicsShown, workDay, workWords } from './outcomes-data';
 import { BandPill, Head, type Reading, ScoreBar, TABLE_ROW, Waiting } from './parts';
-import { bandChoices, type Filters, NO_FILTERS, type Results } from './results-data';
+import { bandChoices, type Filters, NO_FILTERS, type Results, termChoices } from './results-data';
 
 interface ViewProps {
   readonly classes: Results['classes'];
@@ -217,7 +217,7 @@ export function OutcomesView({ classes, terms, list, filters, onFilters, open, o
   const topics = <TopicList topics={list.data} term={filters.term !== ''} band={filters.band} open={open} onOpen={onOpen} onFilters={onFilters} />;
   return (
     <>
-      <FilterRow classes={classes} terms={terms} filters={filters} onFilters={onFilters} more={[{ key: 'band', label: 'What Maple suggests', choices: bandChoices }]} />
+      <FilterRow classes={classes} third={{ key: 'term', label: 'Term', choices: termChoices(terms) }} filters={filters} onFilters={onFilters} more={[{ key: 'band', label: 'What Maple suggests', choices: bandChoices }]} />
       {wide ? (
         <View style={st.columns}>
           <View style={st.left}>{topics}</View>

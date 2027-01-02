@@ -7,6 +7,7 @@ export const STUDENTS_TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'assessments', label: 'Assessments' },
   { key: 'outcomes', label: 'Outcomes' },
+  { key: 'support', label: 'Support' },
 ] as const;
 
 export type StudentsTab = (typeof STUDENTS_TABS)[number]['key'];
@@ -30,11 +31,15 @@ export interface TopicsAt {
   readonly onBack: () => void;
 }
 
+/** What the Support tab shows: the same filters, over one list. */
+export type SupportAt = Pick<TopicsAt, 'filters' | 'onFilters'>;
+
 export interface StudentsAt {
   readonly tab: StudentsTab;
   readonly onTab: (tab: StudentsTab) => void;
   readonly results: ResultsAt;
   readonly topics: TopicsAt;
+  readonly support: SupportAt;
 }
 
 type Params = Readonly<Record<string, string | string[] | undefined>>;
@@ -86,5 +91,6 @@ export function useStudentsTabs(): StudentsAt {
       onOpen: (topic, alone) => (alone ? router.push(topicHref(topic, filters)) : router.setParams({ on: String(topic) })),
       onBack,
     },
+    support: { filters, onFilters: (f) => router.setParams({ ...asParams(f), ...SHUT }) },
   };
 }

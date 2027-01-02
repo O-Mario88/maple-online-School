@@ -16,7 +16,7 @@ import { toast } from '@/lib/toast';
 
 import { FilterRow } from './FilterRow';
 import { BandPill, Head, type Reading, ScoreBar, TABLE_ROW, Tile, Waiting } from './parts';
-import { doubtWords, type Filters, kindWords, type Learner, learnersBy, markedLine, moreChoices, needSupport, NO_FILTERS, percentWords, type Purpose, type Question, questionWords, readyForMore, type Results, type Work, type WorkResult, worksShown } from './results-data';
+import { doubtWords, type Filters, kindWords, type Learner, learnersBy, markedLine, moreChoices, needSupport, NO_FILTERS, percentWords, type Purpose, type Question, questionWords, readyForMore, type Results, termChoices, type Work, type WorkResult, worksShown } from './results-data';
 
 /** The rows a list begins with. */
 const ROWS = 12;
@@ -302,7 +302,7 @@ export function AssessmentsView({ list, filters, onFilters, open, onOpen, onBack
     <>
       <FilterRow
         classes={list.data.classes}
-        terms={list.data.terms}
+        third={{ key: 'term', label: 'Term', choices: termChoices(list.data.terms) }}
         filters={filters}
         onFilters={onFilters}
         more={[

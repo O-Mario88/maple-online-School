@@ -122,6 +122,8 @@ export function ToggleRow({ label, detail, initial, value, onChange }: { label: 
         accessibilityLabel={label}
         trackColor={{ true: theme.accent, false: theme.borderStrong }}
         thumbColor={theme.backgroundElement}
+        // react-native-web colours the "on" thumb with its own prop, green unless told.
+        {...({ activeThumbColor: theme.backgroundElement } as object)}
       />
     </View>
   );
