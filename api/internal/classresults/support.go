@@ -34,6 +34,9 @@ const (
 	reasonBlocked = "blocked" // they can't do the study
 )
 
+// familyHelped is a parent's word that they helped at home.
+const familyHelped = "helped"
+
 // SupportLearner is how one learner stands in a line of support.
 type SupportLearner struct {
 	ID     int64  `json:"id"`
@@ -45,6 +48,8 @@ type SupportLearner struct {
 	Level  string `json:"level"`
 	// NextOn is the day they are asked to show it again, or empty.
 	NextOn string `json:"next_on"`
+	// Family is what a parent has said: that they have seen it, or helped with it. Empty where none has.
+	Family string `json:"family"`
 }
 
 // SupportStudy is one thing set.
@@ -174,7 +179,9 @@ func (h *Handler) supports(ctx context.Context, in scopeOf, during *Term, today 
 		SELECT r.id, r.subject, COALESCE(t.name, r.skill), t.id, COALESCE(o.description, ''), o.id, r.purpose, COALESCE(c.title, ''), COALESCE(q.name, ''),
 		       to_char(r.created_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD'), COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), COALESCE(to_char(r.review_on, 'YYYY-MM-DD'), ''),
 		       r.resource_kind, r.resource_title, u.id, u.full_name, rr.state, rr.before_level, rr.result, COALESCE(k.level, ''), rr.slipped, rr.conference,
-		       COALESCE(to_char(rr.next_check_on, 'YYYY-MM-DD'), '')
+		       COALESCE(to_char(rr.next_check_on, 'YYYY-MM-DD'), ''),
+		       COALESCE((SELECT CASE bool_or(a.action = 'tried') WHEN true THEN 'helped' WHEN false THEN 'seen' END FROM study_support_actions a
+		                 WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id AND a.action IN ('seen', 'tried')), '')
 		FROM study_recommendations r
 		JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.state <> 'removed'
 		JOIN accounts_user u ON u.id = rr.learner_id AND u.is_active
@@ -194,7 +201,7 @@ func (h *Handler) supports(ctx context.Context, in scopeOf, during *Term, today 
 	var who SupportLearner
 	var s studied
 	if _, err := pgx.ForEachRow(rows, []any{&study.ID, &line.Subject, &line.Topic, &line.TopicID, &line.Outcome, &line.OutcomeID, &line.Purpose, &line.Class, &line.Squad,
-		&line.SetOn, &line.DueOn, &line.ReviewOn, &study.Kind, &study.Title, &who.ID, &who.Name, &s.state, &s.before, &s.result, &s.level, &s.slipped, &s.talk, &who.NextOn}, func() error {
+		&line.SetOn, &line.DueOn, &line.ReviewOn, &study.Kind, &study.Title, &who.ID, &who.Name, &s.state, &s.before, &s.result, &s.level, &s.slipped, &s.talk, &who.NextOn, &who.Family}, func() error {
 		all.add(line, study, who, s)
 		return nil
 	}); err != nil {
@@ -230,10 +237,20 @@ func (g *gathered) add(line Support, study SupportStudy, who SupportLearner, s s
 		l.Learners = append(l.Learners, who)
 		return
 	}
+	who.Family = furthest(l.Learners[at].Family, who.Family)
+	l.Learners[at].Family = who.Family
 	// A learner stands where the thing furthest from done leaves them: they have finished once all of it is.
 	if order[who.Stage] < order[l.Learners[at].Stage] {
 		l.Learners[at] = who
 	}
+}
+
+// furthest is the more a parent has said of two things set together.
+func furthest(a, b string) string {
+	if a == familyHelped || b == "" {
+		return a
+	}
+	return b
 }
 
 func (g *gathered) settled(today string) []Support {

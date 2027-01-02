@@ -35,6 +35,8 @@ const (
 	maxTextField = 2000
 	noteKind     = "study"
 	learnerLink  = "/learn/plan"
+	parentSeen   = "seen"
+	parentTried  = "tried"
 )
 
 var (
@@ -42,7 +44,7 @@ var (
 	eventKinds     = []string{"opened", "resumed", "finished", "too_easy", "too_difficult", "already_know", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	barrierKinds   = []string{"too_difficult", "other_format", "no_data_or_device", "broken_link", "ask_teacher"}
 	tellTeacher    = []string{"ask_teacher", "broken_link", "no_data_or_device"}
-	parentActions  = []string{"schedule", "tried", "other_format", "request_help"}
+	parentActions  = []string{"schedule", "tried", "other_format", "request_help", parentSeen}
 	parentToldKind = []string{"other_format", "request_help"}
 	states         = []string{"assigned", "started", "attempted", "blocked", "awaiting_marking", "reassessed", "retained", "removed"}
 )

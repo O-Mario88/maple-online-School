@@ -270,16 +270,21 @@ func (h *Handler) parentOf(w http.ResponseWriter, r *http.Request) (identity.Use
 }
 
 func (h *Handler) support(w http.ResponseWriter, r *http.Request) {
-	_, v, ok := h.parentOf(w, r)
+	u, v, ok := h.parentOf(w, r)
 	if !ok {
 		return
 	}
-	out, err := h.store.Support(r.Context(), v.Learner.ID)
+	out, err := h.store.Support(r.Context(), u.ID, v.Learner.ID)
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"child": v.Learner.FullName, "results": out})
+	improved, err := h.store.Improved(r.Context(), v.Learner.ID)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"child": v.Learner.FullName, "results": out, "improved": improved})
 }
 
 func (h *Handler) act(w http.ResponseWriter, r *http.Request) {

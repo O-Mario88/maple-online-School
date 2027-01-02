@@ -153,7 +153,7 @@ interface Set {
 
 /** One thing set for a group, as the Support tab lists it. */
 function support({ topic: name, outcome, people, stage, each, days: [set_on, due_on, review_on], next: next_on = '', squad = '', class: group = '', studies }: Set, n: number): Support {
-  const learners = people.map((i): SupportLearner => ({ id: i + 1, name: PEOPLE[i][0], stage: 'in_progress', reason: '', before: 'further_practice', level: '', next_on: '', ...each(i) }));
+  const learners = people.map((i): SupportLearner => ({ id: i + 1, name: PEOPLE[i][0], stage: 'in_progress', reason: '', before: 'further_practice', level: '', next_on: '', family: '', ...each(i) }));
   const count = (...stages: SupportLearner['stage'][]) => learners.filter((l) => stages.includes(l.stage)).length;
   return {
     key: `support-${n + 1}`, subject: SUBJECT, topic: name, topic_id: null, outcome, outcome_id: null, purpose: 'support', class: group, squad, set_on, due_on, review_on, stage, next_on, learners,
@@ -167,7 +167,7 @@ const upTo = (n: number, from = 0): number[] => Array.from({ length: n }, (_, i)
 const SUPPORT: readonly Support[] = (
   [
     { topic: 'Reading scales', outcome: 'Read a scale between two marks', people: [1], stage: 'needs_you', each: () => ({ stage: 'needs_you', reason: 'talk', level: 'further_practice' }), days: ['2027-02-08', '2027-02-15', '2027-02-19'], studies: ['Scales on a map, step by step', 'Reading scales'] },
-    { topic: 'Quadratic formula', outcome: 'Solve an equation with the formula', people: upTo(23), stage: 'waiting', each: (i) => ({ stage: i < 18 ? 'finished' : 'in_progress' }), days: ['2027-02-19', '2027-02-26', '2027-03-02'], studies: ['Factorising, step by step', 'Using the formula'] },
+    { topic: 'Quadratic formula', outcome: 'Solve an equation with the formula', people: upTo(23), stage: 'waiting', each: (i) => ({ stage: i < 18 ? 'finished' : 'in_progress', family: i % 5 === 0 ? 'helped' : i % 2 === 0 ? 'seen' : '' }), days: ['2027-02-19', '2027-02-26', '2027-03-02'], studies: ['Factorising, step by step', 'Using the formula'] },
     { topic: 'Completing the square', outcome: 'Write a quadratic in completed-square form', people: upTo(6, 20), stage: 'in_progress', each: (i) => ({ stage: i < 23 ? 'finished' : 'in_progress' }), days: ['2027-02-19', '2027-02-26', '2027-03-02'], squad: 'Algebra Aces', studies: ['Completing the square in four steps'] },
     { topic: 'Ratios', outcome: 'Share an amount in a given ratio', people: upTo(26), stage: 'improved', each: (i) => ({ stage: i < 21 ? 'improved' : 'finished', level: i < 21 ? 'demonstrating' : '' }), days: ['2027-02-01', '2027-02-08', '2027-02-12'], next: '2027-03-09', class: 'Senior 3 East', studies: ['Sharing in a ratio', 'Ratios at the market'] },
     { topic: 'Linear graphs', outcome: 'Draw a line from its equation', people: upTo(8, 10), stage: 'kept', each: () => ({ stage: 'kept', level: 'demonstrating' }), days: ['2027-01-25', '2027-02-01', '2027-02-05'], next: '2027-04-05', studies: ['Lines and their equations'] },

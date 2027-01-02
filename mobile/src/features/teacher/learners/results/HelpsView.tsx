@@ -137,7 +137,7 @@ const st = StyleSheet.create({
   wMark: { width: 90 },
   wChange: { width: 110 },
   // The room of the three marks and the line after them, so the columns before stay in place.
-  wFew: { flexGrow: 3, flexShrink: 1, flexBasis: 90 + 90 + 110 + 3 * Space.md, minWidth: 0 },
+  wFew: { flexGrow: 3, flexShrink: 1, flexBasis: 90 + 90 + 110 + 3 * Space.md, minWidth: 240 },
   spanRow: { flexDirection: 'row', paddingTop: Space.xs },
   track: { flex: 3, minWidth: 0, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: Maple.blueSelected },
   fill: { position: 'absolute', top: 0, height: 6, borderRadius: 3 },

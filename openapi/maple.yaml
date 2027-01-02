@@ -6139,9 +6139,9 @@ paths:
     parameters:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
       - { name: rec, in: path, required: true, schema: { type: integer, format: int64 } }
-      - { name: action, in: path, required: true, schema: { type: string, enum: [schedule, tried, other_format, request_help] } }
+      - { name: action, in: path, required: true, schema: { type: string, enum: [schedule, tried, other_format, request_help, seen] } }
     post:
-      summary: A parent's help with one recommendation. It never marks the work done. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come.
+      summary: A parent's help with one recommendation. It never marks the work done. That they have seen it, and that they helped, count for everything set together and show in the teacher's Support list. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -29279,14 +29279,28 @@ components:
         stored: { type: boolean, description: False when the event id was already stored }
     StudySupport:
       type: object
-      required: [child, results]
+      required: [child, results, improved]
       properties:
         child: { type: string }
+        improved:
+          type: array
+          description: What marked work lately shows the child doing better in after study, newest first
+          items:
+            type: object
+            required: [subject, skill, before, after, checked_on, next_on, kept]
+            properties:
+              subject: { type: string }
+              skill: { type: string }
+              before: { type: integer, nullable: true, description: Null where the work was judged by a level alone }
+              after: { type: integer, nullable: true }
+              checked_on: { type: string }
+              next_on: { type: string, description: "The day they show it once more, or empty" }
+              kept: { type: boolean, description: Whether they have shown it again since }
         results:
           type: array
           items:
             type: object
-            required: [id, subject, skill, outcome, objective, done_when, resource_kind, resource_title, effort_minutes, due_on, required, home_action, fallback, state, teacher, actions, choices]
+            required: [topic, review_on, before_percent, parent_prompt, set_together, id, subject, skill, outcome, objective, done_when, resource_kind, resource_title, effort_minutes, due_on, required, home_action, fallback, state, teacher, actions, choices]
             properties:
               id: { type: integer, format: int64 }
               subject: { type: string }
@@ -29300,6 +29314,11 @@ components:
               due_on: { type: string }
               required: { type: boolean }
               home_action: { type: string }
+              topic: { type: string, description: "The outcome's topic, or empty" }
+              review_on: { type: string, description: "The day it is checked again, or empty" }
+              before_percent: { type: integer, nullable: true, description: What the marked work it answers was given }
+              parent_prompt: { type: string, description: "The teacher's own words on how to help, or empty" }
+              set_together: { type: string, description: The same for everything set at one time on the same thing }
               fallback: { type: string }
               state: { type: string }
               teacher: { type: string }
@@ -29307,9 +29326,10 @@ components:
                 type: array
                 items:
                   type: object
-                  required: [action, at, scheduled_for]
+                  required: [action, mine, at, scheduled_for]
                   properties:
                     action: { type: string }
+                    mine: { type: boolean, description: Whether this parent took it }
                     at: { type: string }
                     scheduled_for: { type: string, nullable: true, description: The time the parent chose }
               choices: { type: array, items: { type: string } }
@@ -40191,7 +40211,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, stage, reason, before, level, next_on]
+            required: [id, name, stage, reason, before, level, next_on, family]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
@@ -40200,6 +40220,7 @@ components:
               before: { type: string, enum: ["", demonstrating, developing, further_practice] }
               level: { type: string, enum: ["", demonstrating, developing, further_practice] }
               next_on: { type: string, description: A date or empty }
+              family: { type: string, enum: ["", seen, helped], description: "What a parent has said: seen it, or helped at home" }
     TopicStanding:
       type: object
       required: [id, name, strand, level, subject, learners, tried, assessed, average, band]

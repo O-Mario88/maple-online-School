@@ -11,7 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/outcomemarks"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
 
 const (
@@ -55,8 +57,8 @@ func tellFamilies(ctx context.Context, q *dbgen.Queries, teacherName, title stri
 	return nil
 }
 
-// toldOf is what the teacher reads of a parent's action, or nil when it asks nothing of them: a time chosen, or help
-// this parent has already said they gave.
+// toldOf is what the teacher reads of a parent's action, or nil when it asks nothing of them: a time chosen, help this
+// parent has already said they gave, or that they have seen it, which the teacher's Support list shows instead.
 func toldOf(action string, again bool, parentName, child, skill, said string) *inbox.Note {
 	note := inbox.Note{Kind: noteKind, Title: "A parent asked about your study task", Link: teacherLink}
 	switch {
@@ -66,7 +68,7 @@ func toldOf(action string, again bool, parentName, child, skill, said string) *i
 			what = "asked for another format"
 		}
 		note.Body = fmt.Sprintf("%s, %s's parent, %s with %s.", parentName, child, what, skill)
-	case action == "tried" && !again:
+	case action == parentTried && !again:
 		note.Title = "A parent helped with your study task"
 		note.Body = fmt.Sprintf("%s, %s's parent, helped them at home with %s. It isn't marked by this.", parentName, child, skill)
 	default:
@@ -76,6 +78,58 @@ func toldOf(action string, again bool, parentName, child, skill, said string) *i
 		note.Body += " \u201c" + said + "\u201d"
 	}
 	return &note
+}
+
+// setTogether names what a teacher set at one time on the same thing, so that a parent answers it once.
+const setTogether = `md5(concat_ws(':', r.author_id, r.subject, r.purpose, COALESCE(r.competency_id::text, r.skill),
+	(r.created_at AT TIME ZONE 'Africa/Kampala')::date, r.due_on, r.review_on))`
+
+// Improvement is an outcome marked work shows the child doing better in since a teacher set study on it. Before and
+// After are null where that work was judged by a level alone.
+type Improvement struct {
+	Subject   string `json:"subject"`
+	Skill     string `json:"skill"`
+	Before    *int   `json:"before"`
+	After     *int   `json:"after"`
+	CheckedOn string `json:"checked_on"`
+	// NextOn is the day they show it once more, or empty. Kept is whether they already have.
+	NextOn string `json:"next_on"`
+	Kept   bool   `json:"kept"`
+}
+
+const (
+	// An improvement stays on a parent's page this long after the work that showed it.
+	improvedFor  = 28 * 24 * time.Hour
+	improvedMost = 3
+)
+
+// Improved is what the child has lately done better in after study, newest first, an outcome once.
+func (s *Store) Improved(ctx context.Context, learner int64) ([]Improvement, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT x.subject, x.skill, x.before, x.after, to_char(x.worked_at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM-DD'), x.next_on, x.kept
+		FROM (
+		    SELECT DISTINCT ON (r.competency_id) r.subject, COALESCE(t.name, r.skill) AS skill, round(`+outcomemarks.PercentOn("first")+`)::int AS before,
+		           round(`+outcomemarks.PercentOn("later")+`)::int AS after, later.worked_at, COALESCE(to_char(rr.next_check_on, 'YYYY-MM-DD'), '') AS next_on, rr.state = 'retained' AS kept
+		    FROM study_recommendation_recipients rr JOIN study_recommendations r ON r.id = rr.recommendation_id AND r.status = 'active'
+		    JOIN competency_evidence_work later ON later.id = rr.result_id LEFT JOIN competency_evidence first ON first.id = rr.evidence_id
+		    LEFT JOIN curriculum_topiccompetency o ON o.id = r.competency_id LEFT JOIN curriculum_topic t ON t.id = o.topic_id
+		    WHERE rr.learner_id = $1 AND rr.state IN ('reassessed', 'retained') AND rr.result = 'improved' AND NOT rr.slipped AND later.worked_at > $2
+		    ORDER BY r.competency_id, later.worked_at DESC, r.id DESC
+		) x ORDER BY x.worked_at DESC, x.skill LIMIT $3`, learner, schoolday.Now().Add(-improvedFor), improvedMost)
+	if err != nil {
+		return nil, fmt.Errorf("what the child improved in: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Improvement])
+	if err != nil {
+		return nil, fmt.Errorf("what the child improved in: %w", err)
+	}
+	for i, x := range out {
+		// Harder work can be marked lower and still show more: the level says so, the two percentages would not.
+		if x.Before == nil || x.After == nil || *x.After <= *x.Before {
+			out[i].Before, out[i].After = nil, nil
+		}
+	}
+	return out, nil
 }
 
 // RemindFamilies tells each parent whose chosen time has come what they meant to do with their child, once, and says how

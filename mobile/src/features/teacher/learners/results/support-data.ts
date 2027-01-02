@@ -58,6 +58,9 @@ export function learnerWords(l: SupportLearner): string {
   return l.stage === 'finished' ? 'No marked work on it since' : '';
 }
 
+/** What a parent has said of it at home, which marks nothing. */
+export const familyWords = (l: SupportLearner): string => (l.family === 'helped' ? 'A parent helped at home' : l.family === 'seen' ? 'A parent has seen this' : '');
+
 /** Those whose marked work says it helped, in words that claim no more than the work does. */
 function helpedWords(s: Support): string {
   const helped = s.learners.filter((l) => l.stage === 'improved' || l.stage === 'kept');

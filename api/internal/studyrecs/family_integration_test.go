@@ -121,3 +121,82 @@ func TestAFamilyThatAlreadyHelpedIsNotReminded(t *testing.T) {
 		t.Errorf("done, so nothing to remind them of: %d", n)
 	}
 }
+
+// What was set at one time is one thing to a parent: they say once that they have seen it or helped, and neither word
+// touches the learner's work.
+func TestAParentSaysOnceThatTheyHaveSeenWhatWasSetTogether(t *testing.T) {
+	s := newLoop(t)
+	_, one := s.publish(t, s.teacher, "seen-1", s.rec([]int64{s.learner}, map[string]any{"competency_id": s.profit}))
+	two := s.id(t, `INSERT INTO study_recommendations (author_id, school_id, idempotency_key, subject, skill, goal, criterion, purpose, resource_kind, resource_title, effort_minutes, due_on, review_on, competency_id)
+		SELECT author_id, school_id, 'seen-2', subject, skill, goal, criterion, purpose, 'video', 'Watch it', 10, due_on, review_on, competency_id FROM study_recommendations WHERE id = $1 RETURNING id`, num(one["id"]))
+	s.run(t, `INSERT INTO study_recommendation_recipients (recommendation_id, learner_id) VALUES ($1, $2)`, two, s.learner)
+	s.publish(t, s.other, "seen-3", s.rec([]int64{s.learner}, map[string]any{"competency_id": s.percent}))
+	mother := s.w.Person("parent", "", 0)
+	s.w.LinkParent(mother, s.learner, "approved")
+	support := fmt.Sprintf("/api/v1/parent/children/%d/study-support/", s.learner)
+	notes := s.w.Notes(s.teacher, "study")
+	for range 2 {
+		if code, res := s.w.Call(s.parent, http.MethodPost, fmt.Sprintf("%s%d/seen/", support, num(one["id"])), nil); code != http.StatusCreated {
+			t.Fatalf("seen: %d %v", code, res)
+		}
+	}
+	seen := func(who int64) (n int, together map[string]int) {
+		_, got := s.w.Call(who, http.MethodGet, support, nil)
+		together = map[string]int{}
+		for _, r := range got["results"].([]any) {
+			rec := r.(map[string]any)
+			together[rec["set_together"].(string)]++
+			if rec["state"] != "assigned" {
+				t.Errorf("a parent's word marked the work: %v", rec["state"])
+			}
+			for _, a := range rec["actions"].([]any) {
+				if act := a.(map[string]any); act["action"] == "seen" && act["mine"] == true {
+					n++
+				}
+			}
+		}
+		return n, together
+	}
+	if n, sets := seen(s.parent); n != 2 || len(sets) != 2 {
+		t.Errorf("seen once for each of the two set together: %d, sets %v", n, sets)
+	}
+	if n, _ := seen(mother); n != 0 {
+		t.Errorf("one parent's word is not the other's: %d", n)
+	}
+	if n := s.w.Notes(s.teacher, "study"); n != notes {
+		t.Errorf("the teacher gets no notice of it: %d", n-notes)
+	}
+	s.w.Call(s.parent, http.MethodPost, fmt.Sprintf("%s%d/tried/", support, num(one["id"])), nil)
+	s.w.Call(s.parent, http.MethodPost, fmt.Sprintf("%s%d/tried/", support, two), nil)
+	if n := s.w.Notes(s.teacher, "study"); n != notes+1 {
+		t.Errorf("told once that they helped with both: %d", n-notes)
+	}
+}
+
+func TestAParentReadsTheMarkBeforeAndWhatImprovedAfter(t *testing.T) {
+	s := newLoop(t)
+	give := func(submission int64, score int) {
+		s.run(t, `INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores) VALUES ($1, $2, '', now(), '{}')`, submission, score)
+	}
+	give(s.marked(t, s.learner, s.profit, "developing", "First", -3), 8)
+	s.publish(t, s.teacher, "better", s.rec([]int64{s.learner}, map[string]any{"competency_id": s.profit, "review_on": "2027-01-06"}))
+	support := fmt.Sprintf("/api/v1/parent/children/%d/study-support/", s.learner)
+	_, got := s.w.Call(s.parent, http.MethodGet, support, nil)
+	rec := got["results"].([]any)[0].(map[string]any)
+	if num(rec["before_percent"]) != 40 || rec["topic"] != "Profit and loss (study test)" || rec["review_on"] != "2027-01-06" || len(got["improved"].([]any)) != 0 {
+		t.Errorf("before the check: %v, improved %v", rec, got["improved"])
+	}
+	s.run(t, `UPDATE study_recommendations SET created_at = now() - interval '1 day' WHERE author_id = $1`, s.teacher)
+	give(s.marked(t, s.learner, s.profit, "demonstrating", "Second", 0), 15)
+	_, got = s.w.Call(s.parent, http.MethodGet, support, nil)
+	better := got["improved"].([]any)
+	if len(got["results"].([]any)) != 0 || len(better) != 1 {
+		t.Fatalf("after the check: %v, improved %v", got["results"], better)
+	}
+	if b := better[0].(map[string]any); num(b["before"]) != 40 || num(b["after"]) != 75 || b["next_on"] == "" || b["kept"] != false {
+		t.Errorf("what improved: %v", b)
+	}
+	if _, other := s.w.Call(s.otherParent, http.MethodGet, support, nil); other["improved"] != nil {
+		t.Errorf("another family reads it: %v", other)
+	}
+}

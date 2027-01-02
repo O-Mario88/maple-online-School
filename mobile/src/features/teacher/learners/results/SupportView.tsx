@@ -14,7 +14,7 @@ import { Drawer } from '@/features/teacher/marking/marking-parts';
 import { FilterRow } from './FilterRow';
 import { BandPill, Head, type Reading, TABLE_ROW, Waiting } from './parts';
 import { type Filters, NO_FILTERS, type Results, termChoices } from './results-data';
-import { datesLine, learnerWords, nextWords, soFarWords, STAGE, stageChoices, type Support, type SupportLearner, supportShown, topicChoices, whoWords } from './support-data';
+import { datesLine, familyWords, learnerWords, nextWords, soFarWords, STAGE, stageChoices, type Support, type SupportLearner, supportShown, topicChoices, whoWords } from './support-data';
 
 interface ViewProps {
   readonly classes: Results['classes'];
@@ -87,7 +87,7 @@ function SupportBox({ s, onClose }: { s: Support; onClose: () => void }) {
         {s.learners.map((l, i) => (
           <Tap
             key={l.id}
-            label={`${[l.name, STAGE[l.stage].says, learnerWords(l)].filter(Boolean).join(', ')}. Opens their progress`}
+            label={`${[l.name, STAGE[l.stage].says, learnerWords(l), familyWords(l)].filter(Boolean).join(', ')}. Opens their progress`}
             onPress={() => {
               onClose();
               router.push(viewedProgressHref(l.id, l.name));
@@ -97,6 +97,7 @@ function SupportBox({ s, onClose }: { s: Support; onClose: () => void }) {
             <View style={st.grow}>
               <Text style={st.title}>{l.name}</Text>
               {learnerWords(l) ? <Text style={st.under}>{learnerWords(l)}</Text> : null}
+              {familyWords(l) ? <Text style={st.under}>{familyWords(l)}</Text> : null}
             </View>
             <StagePill stage={l.stage} />
           </Tap>

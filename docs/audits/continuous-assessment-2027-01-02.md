@@ -134,7 +134,9 @@ A tab row is a visible change, so it is drawn first.
    study, only where they finished it before the later work and both pieces carry marks on the outcome. Work judged by a
    level alone has no percentage and is left out. Fewer than five learners show no marks. The kinds marks rose after are
    offered first when support is set; the rest stay on the list.
-6. The parent's "I have seen this" and the improvement afterwards.
+6. The parent's "I have seen this" and the improvement afterwards. Built. A parent answers once for everything set together. Neither
+   "seen" nor "we did this" changes the learner's work, and the teacher's Support list shows which was said. An improvement
+   stays 28 days, and its two percentages show only when the later one is higher.
 7. Linking exercises and library items to outcomes, with a person confirming each.
 8. The brief's 19 acceptance tests, on the web, iPhone and Android.
 

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/outcomemarks"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -121,19 +122,22 @@ var barrierText = map[string]string{
 }
 
 // Support is what a parent sees for their child: the objective, the practical home action, the time, the due
-// date and the teachers, and nothing about other learners.
-func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, error) {
+// date and the teachers, and nothing about other learners. What was set at one time on the same thing shares a set_together,
+// and an action says whether this parent took it.
+func (s *Store) Support(ctx context.Context, parent, learner int64) ([]map[string]any, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT r.id, r.subject, r.skill, r.goal, r.criterion, r.resource_kind, r.resource_title, r.effort_minutes,
 		       COALESCE(to_char(r.due_on, 'YYYY-MM-DD'), ''), r.required, r.parent_prompt, r.fallback, rr.state, u.full_name, COALESCE(c.description, ''),
-		       COALESCE((SELECT jsonb_agg(jsonb_build_object('action', a.action, 'at', a.created_at, 'scheduled_for', a.scheduled_for) ORDER BY a.id)
+		       COALESCE(t.name, ''), COALESCE(to_char(r.review_on, 'YYYY-MM-DD'), ''), round(`+outcomemarks.PercentOn("first")+`)::int, `+setTogether+`,
+		       COALESCE((SELECT jsonb_agg(jsonb_build_object('action', a.action, 'mine', a.parent_id = $2, 'at', a.created_at, 'scheduled_for', a.scheduled_for) ORDER BY a.id)
 		                 FROM study_support_actions a WHERE a.recommendation_id = r.id AND a.learner_id = rr.learner_id), '[]'::jsonb)
 		FROM study_recommendation_recipients rr
 		JOIN study_recommendations r ON r.id = rr.recommendation_id
 		JOIN accounts_user u ON u.id = r.author_id
-		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id
+		LEFT JOIN curriculum_topiccompetency c ON c.id = r.competency_id LEFT JOIN curriculum_topic t ON t.id = c.topic_id
+		LEFT JOIN competency_evidence first ON first.id = rr.evidence_id
 		WHERE rr.learner_id = $1 AND r.status = 'active' AND rr.state NOT IN ('removed', 'reassessed', 'retained')
-		ORDER BY r.required DESC, r.due_on NULLS LAST, r.id`, learner)
+		ORDER BY r.required DESC, r.due_on NULLS LAST, r.id`, learner, parent)
 	if err != nil {
 		return nil, fmt.Errorf("support: %w", err)
 	}
@@ -142,16 +146,17 @@ func (s *Store) Support(ctx context.Context, learner int64) ([]map[string]any, e
 	for rows.Next() {
 		var id int64
 		var effort int
-		var subject, skill, goal, criterion, kind, title, due, prompt, fallback, state, teacher, outcome string
+		var subject, skill, goal, criterion, kind, title, due, prompt, fallback, state, teacher, outcome, topic, review, together string
+		var before *int
 		var required bool
 		var done json.RawMessage
 		if err := rows.Scan(&id, &subject, &skill, &goal, &criterion, &kind, &title, &effort, &due, &required, &prompt, &fallback,
-			&state, &teacher, &outcome, &done); err != nil {
+			&state, &teacher, &outcome, &topic, &review, &before, &together, &done); err != nil {
 			return nil, fmt.Errorf("support row: %w", err)
 		}
 		out = append(out, map[string]any{"id": id, "subject": subject, "skill": skill, "outcome": outcome, "objective": goal,
 			"done_when": criterion, "resource_kind": kind, "resource_title": title, "effort_minutes": effort, "due_on": due, "required": required,
-			"home_action": homeAction(prompt, effort, title), "fallback": fallback, "state": state, "teacher": teacher, "actions": done,
+			"home_action": homeAction(prompt, effort, title), "parent_prompt": prompt, "topic": topic, "review_on": review, "before_percent": before, "set_together": together, "fallback": fallback, "state": state, "teacher": teacher, "actions": done,
 			"choices": parentActions})
 	}
 	return out, rows.Err()
@@ -163,11 +168,12 @@ type SupportAction struct {
 	ScheduledFor string `json:"scheduled_for"`
 }
 
-// Act stores the parent's action. It never changes the learner's progress; the teacher is told of help given, once, and
+// Act stores the parent's action, for everything set together where it is that they have seen it or helped with it, and
+// once however often they say so. It never changes the learner's progress; the teacher is told of help given, once, and
 // of a request for help or another format. A chosen time is one the parent is reminded at.
 func (s *Store) Act(ctx context.Context, parent int64, parentName string, learner, id int64, action string, a SupportAction) error {
 	if !slices.Contains(parentActions, action) {
-		return inputError("Choose schedule, tried, other format or request help.")
+		return inputError("Choose seen, schedule, tried, other format or request help.")
 	}
 	a.Note = strings.TrimSpace(a.Note)
 	if len(a.Note) > maxNote {
@@ -204,7 +210,11 @@ func (s *Store) Act(ctx context.Context, parent int64, parentName string, learne
 			return fmt.Errorf("recommendation: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO study_support_actions (recommendation_id, learner_id, parent_id, action, note, scheduled_for)
-			VALUES ($1, $2, $3, $4, $5, $6)`, id, learner, parent, action, a.Note, when); err != nil {
+			SELECT r.id, $2, $3::bigint, $4::text, $5::text, $6::timestamptz FROM study_recommendations r JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.learner_id = $2
+			WHERE CASE WHEN $4::text NOT IN ('seen', 'tried') THEN r.id = $1 ELSE r.status = 'active' AND rr.state <> 'removed'
+			      AND `+setTogether+` = (SELECT `+setTogether+` FROM study_recommendations r WHERE r.id = $1)
+			      AND NOT EXISTS (SELECT 1 FROM study_support_actions b WHERE b.recommendation_id = r.id AND b.learner_id = $2 AND b.parent_id = $3 AND b.action = $4) END`,
+			id, learner, parent, action, a.Note, when); err != nil {
 			return fmt.Errorf("support action: %w", err)
 		}
 		note := toldOf(action, again, parentName, child, skill, a.Note)

@@ -16605,13 +16605,13 @@ export interface paths {
             path: {
                 id: number;
                 rec: number;
-                action: "schedule" | "tried" | "other_format" | "request_help";
+                action: "schedule" | "tried" | "other_format" | "request_help" | "seen";
             };
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** A parent's help with one recommendation. It never marks the work done. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come. */
+        /** A parent's help with one recommendation. It never marks the work done. That they have seen it, and that they helped, count for everything set together and show in the teacher's Support list. The teacher is told of help given, once, and of a request for help or another format; the parent is reminded at a time they schedule, which must be to come. */
         post: {
             parameters: {
                 query?: never;
@@ -16622,7 +16622,7 @@ export interface paths {
                 path: {
                     id: number;
                     rec: number;
-                    action: "schedule" | "tried" | "other_format" | "request_help";
+                    action: "schedule" | "tried" | "other_format" | "request_help" | "seen";
                 };
                 cookie?: never;
             };
@@ -75137,6 +75137,19 @@ export interface components {
         };
         StudySupport: {
             child: string;
+            /** @description What marked work lately shows the child doing better in after study, newest first */
+            improved: {
+                subject: string;
+                skill: string;
+                /** @description Null where the work was judged by a level alone */
+                before: number | null;
+                after: number | null;
+                checked_on: string;
+                /** @description The day they show it once more, or empty */
+                next_on: string;
+                /** @description Whether they have shown it again since */
+                kept: boolean;
+            }[];
             results: {
                 /** Format: int64 */
                 id: number;
@@ -75152,11 +75165,23 @@ export interface components {
                 due_on: string;
                 required: boolean;
                 home_action: string;
+                /** @description The outcome's topic, or empty */
+                topic: string;
+                /** @description The day it is checked again, or empty */
+                review_on: string;
+                /** @description What the marked work it answers was given */
+                before_percent: number | null;
+                /** @description The teacher's own words on how to help, or empty */
+                parent_prompt: string;
+                /** @description The same for everything set at one time on the same thing */
+                set_together: string;
                 fallback: string;
                 state: string;
                 teacher: string;
                 actions: {
                     action: string;
+                    /** @description Whether this parent took it */
+                    mine: boolean;
                     at: string;
                     /** @description The time the parent chose */
                     scheduled_for: string | null;
@@ -86617,6 +86642,11 @@ export interface components {
                 level: "" | "demonstrating" | "developing" | "further_practice";
                 /** @description A date or empty */
                 next_on: string;
+                /**
+                 * @description What a parent has said: seen it, or helped at home
+                 * @enum {string}
+                 */
+                family: "" | "seen" | "helped";
             }[];
         };
         TopicStanding: {

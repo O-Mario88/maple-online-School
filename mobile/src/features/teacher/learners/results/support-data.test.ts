@@ -1,9 +1,9 @@
 import { classResults as sample } from '@/mock/class-results';
 
 import { NO_FILTERS } from './results-data';
-import { datesLine, learnerWords, nextWords, soFarWords, type Support, type SupportLearner, supportShown, supportTargets, topicChoices, whoWords } from './support-data';
+import { datesLine, familyWords, learnerWords, nextWords, soFarWords, type Support, type SupportLearner, supportShown, supportTargets, topicChoices, whoWords } from './support-data';
 
-const learner = (over: Partial<SupportLearner> = {}): SupportLearner => ({ id: 1, name: 'Mark Okot', stage: 'in_progress', reason: '', before: '', level: '', next_on: '', ...over });
+const learner = (over: Partial<SupportLearner> = {}): SupportLearner => ({ id: 1, name: 'Mark Okot', stage: 'in_progress', reason: '', before: '', level: '', next_on: '', family: '', ...over });
 const year = new Date().getFullYear();
 const line = (over: Partial<Support> = {}): Support => ({
   key: 'support-1', subject: 'Mathematics', topic: 'Ratios', topic_id: 1, outcome: 'Share in a ratio', outcome_id: 2, purpose: 'support', class: '', squad: '', set_on: `${year}-02-20`,
@@ -59,4 +59,8 @@ test('new support starts on a topic to teach again, and an open topic is set by 
   const open = supportTargets(sample.topics, sample.topics[1]);
   expect(open[0].label).toBe('Solve an equation with the formula');
   expect(open.filter((t) => t.topic === sample.topics[1].id && t.outcome === null)).toHaveLength(1);
+});
+
+test('what a parent said is told beside the learner, and nothing where none did', () => {
+  expect([familyWords(learner()), familyWords(learner({ family: 'seen' })), familyWords(learner({ family: 'helped' }))]).toEqual(['', 'A parent has seen this', 'A parent helped at home']);
 });

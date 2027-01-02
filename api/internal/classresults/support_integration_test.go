@@ -39,9 +39,14 @@ func TestWhatWasSetTogetherIsOneLineOfSupport(t *testing.T) {
 		t.Errorf("the two things set together are %+v", s)
 	}
 
+	parent := w.Person("parent", "", 0)
+	w.run(`INSERT INTO study_support_actions (recommendation_id, learner_id, parent_id, action) VALUES ($1, $3, $4, 'seen'), ($2, $3, $4, 'seen'), ($1, $3, $4, 'tried')`, video, practice, a, parent)
 	w.run(`UPDATE study_recommendation_recipients SET state = 'reassessed', result = 'unchanged', conference = true WHERE learner_id = $1 AND recommendation_id = ANY($2)`, b, []int64{video, practice})
 	list = SupportList{}
 	w.read(w.teacher, pathSupport, &list)
+	if s := list.Support[0]; s.Learners[1].Family != familyHelped || s.Learners[0].Family != "" {
+		t.Errorf("what a parent said is theirs alone: %+v", s.Learners)
+	}
 	if s := list.Support[0]; s.Stage != stageNeedsYou || s.Learners[0].ID != b || s.Learners[0].Reason != reasonTalk || s.Checked != 1 {
 		t.Errorf("what needs the teacher comes first, with who: %+v", s)
 	}

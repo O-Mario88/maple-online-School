@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/bands"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/outcomemarks"
 )
 
 // What helps is how learners' marks stood before and after each kind of study a teacher set them, for teachers only. It
@@ -72,25 +72,6 @@ func (h *Handler) helps(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, Helps{Kinds: kinds})
 }
 
-// percentOn is the percentage a piece of evidence's work was given on its outcome, as it stands now if a mark was
-// corrected: on the criteria that name the outcome, or for an assignment with none of those, on the whole of it. Null
-// where the work was judged by a level alone.
-func percentOn(evidence string) string {
-	return strings.ReplaceAll(`CASE WHEN EV.source_kind = 'assignment' THEN (
-		SELECT least(100, COALESCE((
-		           SELECT sum((g.rubric_scores ->> ('c' || n.n))::float8) * 100 / NULLIF(sum(n.weight) / max(n.total) * w.max_score, 0)
-		           FROM (SELECT row_number() OVER (ORDER BY x.position) AS n, x.weight, sum(x.weight) OVER () AS total, x.competency_id FROM assessment_rubric_lines x WHERE x.assessment_id = w.id) n
-		           WHERE n.competency_id = EV.competency_id AND jsonb_typeof(g.rubric_scores -> ('c' || n.n)) = 'number'), g.score * 100.0 / w.max_score))::float8
-		FROM assessments_submission b JOIN assessments_assessment w ON w.id = b.assessment_id AND w.max_score > 0 JOIN grading_graderecord g ON g.submission_id = b.id
-		WHERE b.id = EV.source_id)
-	ELSE (
-		SELECT (sum(k.marks) * 100.0 / sum(c.max_marks))::float8
-		FROM activity_assessments old JOIN activity_assessments x ON x.attempt_id = old.attempt_id AND x.outcome = 'assessed' AND x.superseded_at IS NULL
-		JOIN activity_assessment_criteria k ON k.assessment_id = x.id AND k.marks IS NOT NULL
-		JOIN assessment_rubric_criteria c ON c.id = k.criterion_id AND c.competency_id = EV.competency_id AND c.max_marks > 0
-		WHERE old.id = EV.source_id) END`, "EV", evidence)
-}
-
 // afterStudy reads the marks before and after each kind of study set for learners of the classes on the classes' own
 // subjects, whoever in the school set it. Only study the learner finished before the later work counts, never what they
 // only opened; and only study set to close a gap, as harder work is meant to be marked lower.
@@ -107,7 +88,7 @@ func (h *Handler) afterStudy(ctx context.Context, classes []int64, topic int64, 
 		), pair AS (
 		    SELECT CASE WHEN r.resource_kind = 'exercise' THEN 'practice' WHEN r.resource_kind = 'lesson' THEN 'recording'
 		                WHEN r.resource_kind <> 'library_item' THEN r.resource_kind WHEN i.content_type IN ('textbook', 'notes') THEN i.content_type ELSE 'reading' END AS kind,
-		           rr.learner_id AS learner, `+percentOn("first")+` AS before, `+percentOn("later")+` AS after
+		           rr.learner_id AS learner, `+outcomemarks.PercentOn("first")+` AS before, `+outcomemarks.PercentOn("later")+` AS after
 		    FROM study_recommendations r JOIN study_recommendation_recipients rr ON rr.recommendation_id = r.id AND rr.state IN ('reassessed', 'retained')
 		         AND rr.own_state IN ('attempted', 'awaiting_marking')
 		    JOIN accounts_user u ON u.id = rr.learner_id AND u.is_active
