@@ -161,7 +161,7 @@ function Alone({ s, progression: p, addToPlan }: AloneProps) {
   if (p.moved) {
     return (
       <Shell pill={<StatePill label={`Ready for ${to}`} tone="good" />} title={`You have moved up to ${to}`}>
-        <Text style={ui.text}>{`${p.met_all ? `You met every target for ${from}.` : `Your average reached the target for ${from}.`} Your ${from} work stays in your records.`}</Text>
+        <Text style={ui.text}>{`${p.met_all && p.outcomes.of ? `You met every target for ${from}.` : `Your average reached the target for ${from}.`} Your ${from} work stays in your records.`}</Text>
         <View>
           <Fact label="Year’s average" value={averageWords(p.average)} />
           <Fact label="Learning outcomes met" value={p.outcomes.of ? share(p.outcomes) : 'Not assessed'} />

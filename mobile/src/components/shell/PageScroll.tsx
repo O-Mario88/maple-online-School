@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import { type ComponentRef, createContext, lazy, type Ref, Suspense, useCallback, useContext } from 'react';
 import { Platform, ScrollView, type ScrollViewProps, StyleSheet, View } from 'react-native';
 
-import { hasSiteFooter, isPublicFooterPath } from '@/lib/public-footer';
+import { hasSiteFooter, isPublicFooterPath } from '@/lib/footer-paths';
 
 import { MAIN_ID } from './skip-target';
 import { useTypingInView } from './useTypingInView';

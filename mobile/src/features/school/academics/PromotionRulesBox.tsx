@@ -160,7 +160,7 @@ function RulesForm({ rules, year, choose, save, onClose }: FormProps) {
 
 const st = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
-  half: { flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 130 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 56, borderTopWidth: 1, borderTopColor: Maple.border },
   box: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs },
   number: { width: 72, textAlign: 'center', fontWeight: '600' },

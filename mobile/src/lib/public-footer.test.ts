@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 
 import { ICON_NAMES } from './icons';
-import { FOOTER_COLUMNS, footerPath, hasSiteFooter, LEGAL_LINKS, storeLink, validEmail } from './public-footer';
+import { hasSiteFooter } from './footer-paths';
+import { FOOTER_COLUMNS, footerPath, LEGAL_LINKS, storeLink, validEmail } from './public-footer';
 
 const APP = path.join(__dirname, '..', 'app');
 

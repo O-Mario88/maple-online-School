@@ -319,7 +319,7 @@ const COLS = [col(1.5), col(0.8), col(0.9), col(1.15), col(1.1), col(1.3), col(1
 
 const st = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm },
-  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: Space.xxs },
+  headWords: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 220, gap: Space.xxs },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%', gap: Space.sm },
   back: { padding: Space.sm, borderRadius: 10, backgroundColor: Maple.warningSoft },
   backText: { ...ui.text, color: Maple.warningText },

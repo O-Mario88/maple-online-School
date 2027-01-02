@@ -49,6 +49,13 @@ describe('the learner', () => {
     expect(screen.getByText('This is Maple’s own progression. It is not a school promotion or a national certificate.')).toBeTruthy();
   });
 
+  it('does not say every target was met when nobody assessed the outcomes', async () => {
+    const p = { year: 2026, from: 'S1', to: 'S2', moved: true, met_all: true, current: true, average: 71, outcomes: { met: 0, of: 0 } };
+    await render(<ReadinessView standing={{ ...S, kind: 'independent', progression: p } as unknown as Standing} addToPlan={null} />);
+    expect(screen.getByText('Your average reached the target for Senior 1. Your Senior 1 work stays in your records.')).toBeTruthy();
+    expect(screen.getByText('Not assessed')).toBeTruthy();
+  });
+
   it('studying alone and below 60% gets a list to finish, never the word repeat', async () => {
     const add = jest.fn(() => true);
     const p = { year: 2026, from: 'S2', to: 'S3', moved: false, met_all: false, current: true, average: 54, outcomes: { met: 1, of: 2 } };
