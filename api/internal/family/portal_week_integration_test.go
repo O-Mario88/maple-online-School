@@ -71,14 +71,14 @@ func TestAParentReadsTheirChildsWeek(t *testing.T) {
 	if tally(page, "lessons") != [2]float64{1, 2} || tally(page, "work") != [2]float64{1, 2} {
 		t.Errorf("lessons and work: %v %v", page["lessons"], page["work"])
 	}
-	if m := page["marked"].([]any); len(m) != 1 || m[0].(map[string]any)["title"] != "Percentages" || m[0].(map[string]any)["score"] != 16.0 {
+	if m := page["marked"].([]any); len(m) != 1 || m[0].(map[string]any)["title"] != "Percentages" || m[0].(map[string]any)["score"] != 16.0 || m[0].(map[string]any)["subject"] != "Mathematics" || m[0].(map[string]any)["at"] == nil {
 		t.Errorf("marked: %v", m)
 	}
 	if len(page["new_skills"].([]any)) != 1 {
 		t.Errorf("new skills: %v", page["new_skills"])
 	}
 	ahead := page["coming_up"].([]any)
-	if len(ahead) != 2 || ahead[0].(map[string]any)["kind"] != "meeting" || ahead[0].(map[string]any)["asked"] != true || ahead[1].(map[string]any)["title"] != "Percentage profit" {
+	if len(ahead) != 2 || ahead[0].(map[string]any)["kind"] != "meeting" || ahead[0].(map[string]any)["asked"] != true || ahead[1].(map[string]any)["title"] != "Percentage profit" || ahead[1].(map[string]any)["subject"] != "Mathematics" {
 		t.Errorf("coming up, soonest first and only this child's: %v", ahead)
 	}
 

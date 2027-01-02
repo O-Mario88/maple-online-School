@@ -41168,12 +41168,12 @@ components:
         work: { allOf: [{ $ref: "#/components/schemas/FamilyWeekTally" }], description: "What was due in the week so far, and what of it was handed in" }
         marked:
           type: array
-          items: { type: object, required: [title, score, max_score], properties: { title: { type: string }, score: { type: number, format: double }, max_score: { type: number, format: double } } }
+          items: { type: object, required: [title, subject, at, score, max_score], properties: { title: { type: string }, subject: { type: string }, at: { type: string, format: date-time, description: When it was marked }, score: { type: number, format: double }, max_score: { type: number, format: double } } }
         new_skills: { type: array, description: Topics a teacher first found the child demonstrating in the week, items: { type: string } }
         coming_up:
           type: array
           description: "The next seven days, soonest first; empty for an earlier week"
-          items: { type: object, required: [kind, title, at, asked], properties: { kind: { type: string, enum: [work, meeting] }, title: { type: string }, at: { type: string, format: date-time }, asked: { type: boolean, description: A meeting the teacher has not answered yet } } }
+          items: { type: object, required: [kind, title, subject, at, asked], properties: { kind: { type: string, enum: [work, meeting] }, title: { type: string }, subject: { type: string, description: "The work's subject; empty for a meeting" }, at: { type: string, format: date-time }, asked: { type: boolean, description: A meeting the teacher has not answered yet } } }
         weeks: { type: array, description: "This week and those before it, newest first", items: { $ref: "#/components/schemas/FamilyWeekSpan" } }
     FamilyParentContact:
       { type: object, description: Someone the parent can write to about one of their children, required: [thread, name, detail, child, school, avatar, teaches], properties: { thread: { type: string, description: "The conversation it opens, or the key of one that starts when the parent writes in it" }, name: { type: string }, detail: { type: string, description: "What they teach the child, or their position" }, child: { type: string }, school: { type: string }, avatar: { type: string }, teaches: { type: boolean } } }

@@ -87777,6 +87777,12 @@ export interface components {
             work: components["schemas"]["FamilyWeekTally"];
             marked: {
                 title: string;
+                subject: string;
+                /**
+                 * Format: date-time
+                 * @description When it was marked
+                 */
+                at: string;
                 /** Format: double */
                 score: number;
                 /** Format: double */
@@ -87789,6 +87795,8 @@ export interface components {
                 /** @enum {string} */
                 kind: "work" | "meeting";
                 title: string;
+                /** @description The work's subject; empty for a meeting */
+                subject: string;
                 /** Format: date-time */
                 at: string;
                 /** @description A meeting the teacher has not answered yet */

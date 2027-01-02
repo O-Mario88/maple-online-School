@@ -18,13 +18,13 @@ const WEEK: ApiWeek = {
   lessons: { done: 1, of: 3 },
   work: { done: 0, of: 0 },
   marked: [
-    { title: 'Percentages', score: 16, max_score: 20 },
-    { title: 'Fractions', score: 7.5, max_score: 10 },
+    { title: 'Percentages', subject: 'Mathematics', at: '2026-12-31T07:00:00Z', score: 16, max_score: 20 },
+    { title: 'Fractions', subject: 'Mathematics', at: '2026-12-29T07:00:00Z', score: 7.5, max_score: 10 },
   ],
   new_skills: ['Percentage profit'],
   coming_up: [
-    { kind: 'work', title: 'Working out a percentage profit', at: '2026-12-31T14:00:00Z', asked: false },
-    { kind: 'meeting', title: 'Parent–Teacher Meeting', at: '2027-01-05T12:00:00Z', asked: true },
+    { kind: 'work', title: 'Working out a percentage profit', subject: 'Mathematics', at: '2026-12-31T14:00:00Z', asked: false },
+    { kind: 'meeting', title: 'Parent–Teacher Meeting', subject: '', at: '2027-01-05T12:00:00Z', asked: true },
   ],
   weeks: [
     { from: '2026-12-28', to: '2027-01-03' },
@@ -39,12 +39,12 @@ describe('a parent’s week', () => {
     expect(v.subtitle).toBe('Liam Okello · Mon, 28 Dec 2026 to Sun, 3 Jan 2027');
     expect(v.learning.map((l) => l.value)).toEqual(['1 of 3', 'Nothing was due', 'Percentage profit']);
     expect(v.marked).toEqual([
-      { label: 'Percentages', value: '16/20' },
-      { label: 'Fractions', value: '7.5/10' },
+      { label: 'Percentages', value: '16/20', subject: 'Mathematics', day: 'Thu 31 Dec', percent: 80 },
+      { label: 'Fractions', value: '7.5/10', subject: 'Mathematics', day: 'Tue 29 Dec', percent: 75 },
     ]);
     expect(v.comingUp).toEqual([
-      { label: 'Working out a percentage profit', value: 'Due today' },
-      { label: 'Parent–Teacher Meeting (not answered yet)', value: 'Tue, 3:00 PM' },
+      { label: 'Working out a percentage profit', value: 'Due today', detail: 'Mathematics', day: 'Thu', date: '31' },
+      { label: 'Parent–Teacher Meeting (not answered yet)', value: 'Tue, 3:00 PM', detail: 'The teacher hasn’t answered yet', day: 'Tue', date: '5' },
     ]);
   });
 
@@ -57,7 +57,7 @@ describe('a parent’s week', () => {
   it('opens an earlier week, Academics and Messages', async () => {
     const open = jest.fn();
     await render(
-      <ShellContext.Provider value={{ inShell: true, wide: true }}>
+      <ShellContext.Provider value={{ inShell: true, wide: false }}>
         <WeekPage view={weekView(WEEK, NOW)} onOpenWeek={open} />
       </ShellContext.Provider>,
     );
@@ -68,8 +68,21 @@ describe('a parent’s week', () => {
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/family/academics', '/messages']);
   });
 
+  // Edwin, 2 Jan 2027: "fix that alignment and the entire page design".
+  it('lays the week out on a laptop: figures across the top, then a table of marks with their subjects', async () => {
+    await render(
+      <ShellContext.Provider value={{ inShell: true, wide: true }}>
+        <WeekPage view={weekView(WEEK, NOW)} onOpenWeek={jest.fn()} />
+      </ShellContext.Provider>,
+    );
+    for (const shown of ['1 of 3', '2 missed', 'Nothing was due', 'Subject', '16/20', '80%', 'Thu 31 Dec', 'Mathematics · Due today']) expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
+    // The weeks before are in the picker at the top right.
+    expect(screen.getByLabelText('Week: This week, 28 Dec 2026 to 3 Jan 2027')).toBeTruthy();
+    expect(screen.queryByText('Earlier weeks')).toBeNull();
+  });
+
   it('gives each piece of marked work its own row: the newest five, then all of them', async () => {
-    const marked = Array.from({ length: 10 }, (_, i) => ({ title: `Work ${i + 1}`, score: i, max_score: 20 }));
+    const marked = Array.from({ length: 10 }, (_, i) => ({ title: `Work ${i + 1}`, subject: 'English', at: '2026-12-31T07:00:00Z', score: i, max_score: 20 }));
     await render(
       <ShellContext.Provider value={{ inShell: true, wide: false }}>
         <WeekPage view={weekView({ ...WEEK, marked }, NOW)} onOpenWeek={jest.fn()} />
@@ -85,7 +98,7 @@ describe('a parent’s week', () => {
   });
 
   it('never breaks a mark in two beside a long title', async () => {
-    const marked = [{ title: 'UCE Mathematics 2026, Practice paper 1', score: 19, max_score: 30 }];
+    const marked = [{ title: 'UCE Mathematics 2026, Practice paper 1', subject: 'Mathematics', at: '2026-12-31T07:00:00Z', score: 19, max_score: 30 }];
     await render(
       <ShellContext.Provider value={{ inShell: true, wide: false }}>
         <WeekPage view={weekView({ ...WEEK, marked }, NOW)} onOpenWeek={jest.fn()} />
@@ -100,7 +113,7 @@ describe('a parent’s week', () => {
         <WeekPage view={weekView({ ...WEEK, marked }, NOW)} onOpenWeek={jest.fn()} />
       </ShellContext.Provider>
     );
-    await render(page([{ title: 'Percentages', score: 16, max_score: 20 }]));
+    await render(page([{ title: 'Percentages', subject: 'Mathematics', at: '2026-12-31T07:00:00Z', score: 16, max_score: 20 }]));
     expect(screen.getByText('1 piece of work')).toBeTruthy();
     expect(screen.queryByText(/Show all/)).toBeNull();
     await screen.rerender(page([]));
