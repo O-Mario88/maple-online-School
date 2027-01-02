@@ -268,7 +268,8 @@ func (q *Queries) ProgressEvidence(ctx context.Context, learnerID int64) ([]Prog
 }
 
 const progressExercises = `-- name: ProgressExercises :many
-SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id, e.difficulty,
+SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id, e.difficulty, (e.status = 'published')::boolean AS published,
+       (SELECT count(*) FROM exercise_questions q WHERE q.exercise_id = e.id)::int AS questions,
        (SELECT count(*) FROM exercise_attempts x WHERE x.exercise_id = e.id AND x.learner_id = $1)::int AS attempts,
        COALESCE((SELECT max(round(x.score * 100.0 / NULLIF(x.max_score, 0))) FROM exercise_attempts x
                  WHERE x.exercise_id = e.id AND x.learner_id = $1 AND x.checked), -1)::int AS best,
@@ -297,6 +298,8 @@ type ProgressExercisesRow struct {
 	TopicID      int64
 	OutcomeID    pgtype.Int8
 	Difficulty   string
+	Published    bool
+	Questions    int32
 	Attempts     int32
 	Best         int32
 	TriedAt      pgtype.Timestamptz
@@ -326,6 +329,8 @@ func (q *Queries) ProgressExercises(ctx context.Context, arg ProgressExercisesPa
 			&i.TopicID,
 			&i.OutcomeID,
 			&i.Difficulty,
+			&i.Published,
+			&i.Questions,
 			&i.Attempts,
 			&i.Best,
 			&i.TriedAt,

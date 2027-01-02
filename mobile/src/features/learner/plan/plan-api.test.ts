@@ -155,10 +155,16 @@ describe('teachers’ study tasks in the plan', () => {
   it('says what to do instead when the resource no longer opens, and sends the learner nowhere that fails', () => {
     const gone = item('rec-5', { fallback: 'Use pages 40–42 of your class textbook.', resource: { kind: 'library_item', title: 'Algebra in Context', pages: '18-19', available: false } });
     const p = withStudy(planFromApi(api(), ctx), study({ next_action: gone, alternatives: [], week: [gone] }));
-    expect(p.tips[0].sub).toBe('This isn’t open to you now. Instead: Use pages 40–42 of your class textbook. About 15 min, due 2026-12-23.');
+    expect(p.tips[0].sub).toMatch(/^This isn’t open to you now\. Instead: Use pages 40–42 of your class textbook\. About 15 min, due 23 Dec( 2026)?\.$/);
     expect(p.tips[0].href).toBe('/learn/plan');
     const untold = withStudy(planFromApi(api(), ctx), study({ next_action: { ...gone, fallback: '' } }));
     expect(untold.tips[0].sub).toContain('This isn’t open to you now. Ask Ms Achieng what to use instead.');
+  });
+
+  it('says who a step is from, or that it comes back to see whether it has stayed', () => {
+    const maple = (id: string, purpose: string) => item(id, { source: 'maple', required: false, purpose });
+    const p = withStudy(planFromApi(api(), ctx), study({ alternatives: [], week: [maple('again-topic-3', 'retention'), maple('need-topic-4', 'challenge'), maple('need-topic-5', 'support')] }));
+    expect(p.tips.map((t) => t.tag)).toEqual(['From your teacher', 'Still know it?', 'Ready for more', undefined]);
   });
 
   it('treats a recording or a class lesson as a lesson to watch', () => {
@@ -175,7 +181,7 @@ describe('teachers’ study tasks in the plan', () => {
       action: 'practice',
       href: '/learn/library/abc?page=18',
     });
-    expect(p.tips[0].sub).toContain('About 15 min, due 2026-12-23');
+    expect(p.tips[0].sub).toMatch(/About 15 min, due 23 Dec/);
     expect(p.tips[1]).toMatchObject({ action: 'lesson', href: '/learn/plan' });
   });
 

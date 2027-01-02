@@ -5,6 +5,7 @@
 import type { Href } from 'expo-router';
 
 import type { components } from '@/lib/api/schema';
+import { shortDayMonth } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
 
@@ -20,6 +21,7 @@ type SubjectRow = Design['subjects'][number] & { evidence?: number | null };
 export type Plan = Omit<Design, 'subjects'> & { subjects: SubjectRow[] };
 type Focus = Plan['focus'][number];
 type Tip = Plan['tips'][number];
+export type Tag = NonNullable<Tip['tag']>;
 
 /** What the page knows besides the plan: the API's address, the learner's level and their records. */
 export interface PlanContext {
@@ -106,10 +108,17 @@ function studyWhy(it: StudyItem): string {
   return `This isn’t open to you now. ${instead}`;
 }
 
+/** Who the step is from or what it is for, where that isn't plain from its words. */
+function tagOf(it: StudyItem): Tag | undefined {
+  if (it.source === 'teacher') return 'From your teacher';
+  if (it.purpose === 'retention') return 'Still know it?';
+  return it.purpose === 'challenge' ? 'Ready for more' : undefined;
+}
+
 function studyTip(it: StudyItem): Tip {
   const action: Tip['action'] = LESSON_KINDS.includes(it.resource.kind) ? 'lesson' : it.purpose === 'consolidation' ? 'review' : 'practice';
-  const when = `About ${it.effort_minutes} min${it.due_on ? `, due ${it.due_on}` : ''}.`;
-  return { id: it.id, title: studyTitle(it), sub: `${studyWhy(it)} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
+  const when = `About ${it.effort_minutes} min${it.due_on ? `, due ${shortDayMonth(it.due_on)}` : ''}.`;
+  return { id: it.id, tag: tagOf(it), title: studyTitle(it), sub: `${studyWhy(it)} ${when}`, subject: it.subject, action, href: (it.resource.link || '/learn/plan') as Href };
 }
 
 /**

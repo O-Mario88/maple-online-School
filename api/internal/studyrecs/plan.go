@@ -1,6 +1,7 @@
 package studyrecs
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -242,7 +243,7 @@ func why(it planItem) string {
 }
 
 var purposePriority = map[string]string{
-	"support": "exam_gap", "exam_practice": "exam_gap", "consolidation": "due_retrieval", "challenge": "stretch",
+	"support": "exam_gap", "exam_practice": "exam_gap", "consolidation": "due_retrieval", nextsteps.Retention: "due_retrieval", "challenge": "stretch",
 	// Where a learner starts decides what they are given next.
 	purposeDiagnostic: "blocking_prerequisite",
 }
@@ -297,11 +298,16 @@ func suggestions(steps []nextsteps.Step) []planItem {
 		if st.Set {
 			continue
 		}
+		// What comes back on its day is ranked by that, and everything else by how much it is needed.
+		need, criterion := len(out)+1, "Your next marked work on this shows it."
+		if st.Purpose == nextsteps.Retention {
+			need, criterion = 0, "Eight in ten marks or more shows it has stayed."
+		}
 		out = append(out, planItem{ID: st.ID(), Recommendations: []int64{}, Subject: st.Subject, Skill: st.Skill(), Goal: st.Skill(),
-			Criterion: "Your next marked work on this shows it.", Purpose: "support", Source: "maple",
+			Criterion: criterion, Purpose: cmp.Or(st.Purpose, nextsteps.Support), Source: "maple",
 			Resource: map[string]any{"kind": st.Kind, "title": st.Title, "link": st.Link, "available": true}, Steps: json.RawMessage("[]"),
 			EffortMinutes: st.Minutes, State: "suggested", Why: st.Why, Teachers: []teacherRef{}, Outcome: st.Outcome, outcomeID: st.OutcomeID,
-			need: len(out) + 1})
+			need: need})
 	}
 	return out
 }

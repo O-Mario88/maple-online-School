@@ -9,12 +9,13 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/laterchecks"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 // A recommendation is closed by marked work, never by finishing the study (audit F-20, R04 and R05). The first fresh
 // piece of work on the outcome, handed in after the study was set, says whether it helped. One that reached the outcome
-// is shown again, alone, at least a week later before it counts as kept, and once more about three weeks after that. Two
+// is shown again, alone, at least a week later before it counts as kept, and then on the learner's later checks. Two
 // rounds in a row that did not reach it go back to the teacher.
 
 const (
@@ -26,10 +27,8 @@ const (
 
 	becauseCorrected = "mark_corrected"
 
-	// transferDays is how long after passing a learner is asked to show it again on something unfamiliar, and
-	// maintenanceDays how long after that they show it once more.
-	transferDays    = 7
-	maintenanceDays = 21
+	// keptAfter is how many days after passing a learner has to show it again before it counts as kept.
+	keptAfter = 7
 	// failedRounds in a row is when the teacher talks with the learner and changes the plan.
 	failedRounds = 2
 )
@@ -67,10 +66,9 @@ func compared(before, after string) string {
 	return "unchanged"
 }
 
-func daysOn(t time.Time, days int) string { return t.In(eat).AddDate(0, 0, days).Format(time.DateOnly) }
-
-// judge reads the checks, oldest first, against the level the learner had when the study was set.
-func judge(before string, checks []check) verdict {
+// judge reads the checks, oldest first, against the level the learner had when the study was set. later is when they are
+// asked to show it again.
+func judge(before string, checks []check, later laterchecks.Schedule) verdict {
 	if len(checks) == 0 {
 		return verdict{}
 	}
@@ -79,19 +77,24 @@ func judge(before string, checks []check) verdict {
 	if first.level != demonstrating {
 		return v
 	}
-	v.next = daysOn(first.on, transferDays)
+	shown := laterchecks.DayOf(first.on)
+	due, more := later.Next(shown, shown)
 	for _, c := range checks[1:] {
-		switch day := c.on.In(eat).Format(time.DateOnly); {
+		switch day := laterchecks.DayOf(c.on); {
 		case c.level != demonstrating:
-			v.state, v.laterID, v.next, v.slipped = stateReassessed, c.id, "", true
+			v.state, v.laterID, v.slipped = stateReassessed, c.id, true
 			return v
-		case !c.alone || v.next == "" || day < v.next:
-			// Too soon, with help, or nothing more to show: it adds nothing.
-		case v.state == stateRetained:
-			v.laterID, v.next = c.id, ""
+		case !c.alone || (day < shown+keptAfter && (!more || day < due)):
+			// With help, or too soon: it adds nothing.
 		default:
-			v.state, v.laterID, v.next = stateRetained, c.id, daysOn(c.on, maintenanceDays)
+			if day >= shown+keptAfter {
+				v.state, v.laterID = stateRetained, c.id
+			}
+			due, more = later.Next(shown, day)
 		}
+	}
+	if more {
+		v.next = due.String()
 	}
 	return v
 }
@@ -172,8 +175,12 @@ func settle(ctx context.Context, tx pgx.Tx, learner, outcome int64) error {
 	if err != nil {
 		return err
 	}
+	later, err := laterchecks.For(ctx, tx, learner)
+	if err != nil {
+		return err
+	}
 	for _, s := range set {
-		if err := s.write(ctx, tx, learner, all); err != nil {
+		if err := s.write(ctx, tx, learner, all, later); err != nil {
 			return err
 		}
 	}
@@ -223,13 +230,13 @@ func workOn(ctx context.Context, tx pgx.Tx, learner, outcome int64) ([]evidence,
 }
 
 // write keeps what the marked work says of one recommendation, and where its learner had got to before that.
-func (s standing) write(ctx context.Context, tx pgx.Tx, learner int64, all []evidence) error {
+func (s standing) write(ctx context.Context, tx pgx.Tx, learner int64, all []evidence, later laterchecks.Schedule) error {
 	before, because := s.before, ""
 	level, put := s.corrected(all)
 	if put {
 		before = level
 	}
-	v := judge(before, s.fresh(all))
+	v := judge(before, s.fresh(all), later)
 	if v.state == "" && put && level == demonstrating && s.purpose == "support" {
 		// The gap was a mistake in marking, so the learner is no longer asked to close it.
 		v.state, because = stateRemoved, becauseCorrected

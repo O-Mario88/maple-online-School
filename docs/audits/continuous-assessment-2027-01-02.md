@@ -125,6 +125,10 @@ A tab row is a visible change, so it is drawn first.
 2. Results by question and by assessment, with "Check this question first".
 3. Support in one place, for one learner up to several classes.
 4. Later checks for everyone, with each school's own days.
+   Built 2 January (`internal/laterchecks`, migration 00470). Nothing is stored for a learner: what is due is read from
+   their marked work each time, so a corrected mark corrects it too. Good work is an outcome shown alone, or an exercise
+   Maple marked at 80% or more; a later try can't be what first showed it. Work before a check's day says nothing.
+   A topic with no exercise is left to its teacher. Learners with no school always follow Maple's days.
 5. Which resources help.
 6. The parent's "I have seen this" and the improvement afterwards.
 7. Linking exercises and library items to outcomes, with a person confirming each.

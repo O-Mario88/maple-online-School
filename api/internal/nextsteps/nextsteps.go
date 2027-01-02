@@ -27,12 +27,25 @@ type Step struct {
 	// Ref names the exercise or activity a teacher could set, as study recommendations do; empty for a topic to revisit.
 	Ref     string
 	Minutes int
+	// Purpose is what the step is for: Support, Challenge or Retention.
+	Purpose string
 	// Set is whether a teacher set it; otherwise Maple suggests it and it is never required.
 	Set bool
 }
 
+// What a step is for.
+const (
+	Support   = "support"
+	Challenge = "challenge"
+	// Retention is showing again what was shown before.
+	Retention = "retention"
+)
+
 // ID names a step for as long as the need stands.
 func (s Step) ID() string {
+	if s.Purpose == Retention {
+		return "again-topic-" + strconv.FormatInt(s.TopicID, 10)
+	}
 	if s.OutcomeID != 0 {
 		return "need-outcome-" + strconv.FormatInt(s.OutcomeID, 10)
 	}

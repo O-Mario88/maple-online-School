@@ -59,6 +59,7 @@ func invalid(msg string) error { return refusal{http.StatusBadRequest, "invalid"
 var (
 	errNotYours   = refusal{http.StatusForbidden, "permission_denied", "Only the class teacher and the school's leaders open a class's promotion review."}
 	errNotAgreer  = refusal{http.StatusForbidden, "permission_denied", "The Director of Studies or deputy head agrees to a class's recommendations."}
+	errNotLater   = refusal{http.StatusForbidden, "permission_denied", "The head teacher, deputy and Director of Studies set the later checks."}
 	errNotRules   = refusal{http.StatusForbidden, "permission_denied", "The head teacher, deputy and Director of Studies set the promotion rules."}
 	errNoClass    = refusal{http.StatusNotFound, "not_found", "This school has no such class."}
 	errNoYear     = refusal{http.StatusNotFound, "no_year", "The review opens in the year's last term."}

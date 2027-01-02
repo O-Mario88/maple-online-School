@@ -13,6 +13,7 @@ export type ClassReview = Schemas['PromotionClassReview'];
 export type Overview = Schemas['PromotionOverview'];
 export type Rules = Schemas['PromotionRules'];
 export type RulesInput = Schemas['PromotionRulesInput'];
+export type LaterChecks = components['schemas']['LaterChecks'];
 export type Work = Schemas['PromotionWork'];
 export type Standing = Schemas['PromotionStanding'];
 export type Decision = NonNullable<Standing['decision']>;

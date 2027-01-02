@@ -3,6 +3,8 @@ package studyrecs
 import (
 	"testing"
 	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/laterchecks"
 )
 
 func TestWhatLaterMarkedWorkSaysAboutARecommendation(t *testing.T) {
@@ -17,29 +19,31 @@ func TestWhatLaterMarkedWorkSaysAboutARecommendation(t *testing.T) {
 	}{
 		{"nothing marked since", "further_practice", nil, verdict{}},
 		{"the first fresh piece passes", "further_practice", []check{alone(1, "demonstrating", 0)},
-			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(7)}},
+			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(2)}},
 		{"better, but not there yet", "further_practice", []check{alone(1, "developing", 0)},
 			verdict{state: "reassessed", result: "improved", resultID: 1}},
 		{"no better", "developing", []check{alone(1, "developing", 0)}, verdict{state: "reassessed", result: "unchanged", resultID: 1}},
 		{"worse", "developing", []check{alone(1, "further_practice", 0)}, verdict{state: "reassessed", result: "declined", resultID: 1}},
 		{"no work before to compare with", "", []check{alone(1, "demonstrating", 0)},
-			verdict{state: "reassessed", result: "unknown", resultID: 1, next: on(7)}},
+			verdict{state: "reassessed", result: "unknown", resultID: 1, next: on(2)}},
+		{"passing again two days on is a check done, not yet kept", "developing", []check{alone(1, "demonstrating", 0), alone(2, "demonstrating", 2)},
+			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(7)}},
 		{"passing again the next day proves nothing more", "developing", []check{alone(1, "demonstrating", 0), alone(2, "demonstrating", 1)},
-			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(7)}},
+			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(2)}},
 		{"passing again with help proves nothing more", "developing", []check{alone(1, "demonstrating", 0), helped(2, "demonstrating", 9)},
-			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(7)}},
+			verdict{state: "reassessed", result: "improved", resultID: 1, next: on(2)}},
 		{"passing alone a week later is kept", "developing", []check{helped(1, "demonstrating", 0), alone(2, "demonstrating", 7)},
-			verdict{state: "retained", result: "improved", resultID: 1, laterID: 2, next: on(28)}},
+			verdict{state: "retained", result: "improved", resultID: 1, laterID: 2, next: on(21)}},
 		{"kept, then shown once more three weeks on", "developing",
 			[]check{alone(1, "demonstrating", 0), alone(2, "demonstrating", 8), alone(3, "demonstrating", 29)},
-			verdict{state: "retained", result: "improved", resultID: 1, laterID: 3}},
+			verdict{state: "retained", result: "improved", resultID: 1, laterID: 3, next: on(45)}},
 		{"passed, then slipped", "developing", []check{alone(1, "demonstrating", 0), alone(2, "developing", 8)},
 			verdict{state: "reassessed", result: "improved", resultID: 1, laterID: 2, slipped: true}},
 		{"kept, then slipped", "developing", []check{alone(1, "demonstrating", 0), alone(2, "demonstrating", 8), alone(3, "developing", 40)},
 			verdict{state: "reassessed", result: "improved", resultID: 1, laterID: 3, slipped: true}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := judge(c.before, c.checks); got != c.want {
+			if got := judge(c.before, c.checks, laterchecks.Schedule{Policy: laterchecks.Maple}); got != c.want {
 				t.Errorf("judge = %+v, want %+v", got, c.want)
 			}
 		})

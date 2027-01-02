@@ -33,12 +33,21 @@ var whySuggested = map[string]string{
 
 // NextSteps is what the learner should do next, as v may see it: the one list their plan, Progress and Skill Tree show.
 func (h *Handler) NextSteps(ctx context.Context, v learnerview.View) ([]nextsteps.Step, error) {
-	return h.StepsToLift(ctx, v, nextsteps.Ask{})
+	return h.steps(ctx, v, nextsteps.Ask{}, h.withLaterChecks)
 }
+
+// add puts more steps on a learner's list from the same views of their work.
+type add func(ctx context.Context, learner int64, views []view, steps []nextsteps.Step) ([]nextsteps.Step, error)
 
 // StepsToLift is the same list with somewhere to start in each subject whose mark for the year is too low, when nothing
 // marked says which part of it needs work; of the class they have moved up from, when it is that year's study.
 func (h *Handler) StepsToLift(ctx context.Context, v learnerview.View, ask nextsteps.Ask) ([]nextsteps.Step, error) {
+	return h.steps(ctx, v, ask, func(_ context.Context, _ int64, _ []view, steps []nextsteps.Step) ([]nextsteps.Step, error) {
+		return steps, nil
+	})
+}
+
+func (h *Handler) steps(ctx context.Context, v learnerview.View, ask nextsteps.Ask, more add) ([]nextsteps.Step, error) {
 	lib, viewer, err := h.build(ctx, v.Learner, false)
 	if err != nil {
 		return nil, fmt.Errorf("next steps: %w", err)
@@ -59,6 +68,9 @@ func (h *Handler) StepsToLift(ctx context.Context, v learnerview.View, ask nexts
 		views[i] = viewOf(in, s, evidence)
 	}
 	steps := stepsOf(views, recommendationsOf(views, in.study))
+	if steps, err = more(ctx, v.Learner.ID, views, steps); err != nil {
+		return nil, fmt.Errorf("next steps: %w", err)
+	}
 	return append(steps, startersOf(views, ask.Low, steps)...), nil
 }
 
@@ -122,7 +134,10 @@ func stepsOf(views []view, recs []Recommendation) []nextsteps.Step {
 
 func (r Recommendation) step(subject int64) nextsteps.Step {
 	s := nextsteps.Step{SubjectKey: r.SubjectKey, SubjectID: subject, Subject: r.SubjectName, TopicID: r.TopicID, Topic: r.TopicName,
-		Reason: r.Reason, Why: whySuggested[r.Reason]}
+		Reason: r.Reason, Why: whySuggested[r.Reason], Purpose: nextsteps.Support}
+	if r.Reason == reasonGoFurther {
+		s.Purpose = nextsteps.Challenge
+	}
 	if r.Outcome != nil {
 		s.OutcomeID, s.Outcome = r.Outcome.ID, r.Outcome.Description
 	}

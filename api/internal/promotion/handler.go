@@ -49,6 +49,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(classPath+"steps/", h.step)
 		r.Get(rulesPath, h.rules)
 		r.Put(rulesPath, h.setRules)
+		r.Get(laterPath, h.laterChecks)
+		r.Put(laterPath, h.setLaterChecks)
 		r.Get(classPath+"learners/{learner}/study/", h.studyOf)
 		r.Get(requestsPath, h.requests)
 		r.Put(requestsPath+"{request}/", h.answerRequest)

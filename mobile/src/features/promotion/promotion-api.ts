@@ -5,7 +5,7 @@ import { api } from '@/lib/api/client';
 import { useFreshInFront } from '@/lib/api/fresh-in-front';
 import { useIntentKey } from '@/lib/api/use-submit';
 
-import type { Kind, Overview, ParentRequest, Review, Rules, RulesInput, Standing, Work } from './promotion';
+import type { Kind, LaterChecks, Overview, ParentRequest, Review, Rules, RulesInput, Standing, Work } from './promotion';
 
 const KEY = ['promotion'] as const;
 const wordsOf = (error: unknown, fallback: string): string => (error as { detail?: string } | undefined)?.detail ?? fallback;
@@ -99,6 +99,22 @@ export function useSaveRules(school: number) {
   return async (level: number, body: RulesInput): Promise<void> => {
     take(await api.PUT('/api/v1/schools/{school}/promotion/rules/{level}/', { params: { path: { school, level } }, body }), NOT_SAVED);
     await client.invalidateQueries({ queryKey: KEY });
+  };
+}
+
+/** When the school's learners are asked to show a skill again. */
+export function useLaterChecks(school: number) {
+  return useQuery({
+    queryKey: [...KEY, 'later', school],
+    queryFn: async (): Promise<LaterChecks> => take(await api.GET('/api/v1/schools/{school}/later-checks/', { params: { path: { school } } }), 'Could not load the later checks.'),
+  });
+}
+
+export function useSaveLaterChecks(school: number) {
+  const client = useQueryClient();
+  return async (body: Pick<LaterChecks, 'days' | 'end_of_term'>): Promise<void> => {
+    const saved = take(await api.PUT('/api/v1/schools/{school}/later-checks/', { params: { path: { school } }, body }), NOT_SAVED);
+    client.setQueryData([...KEY, 'later', school], saved);
   };
 }
 

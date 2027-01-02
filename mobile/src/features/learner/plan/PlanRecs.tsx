@@ -11,6 +11,7 @@ import { useStudyOpened } from '@/lib/learner-plan/queries';
 
 import { Card, k, LAV, Pill, BRAND_BLUE, SubjectIcon } from './PlanKit';
 import type { PlanState } from './PlanViews';
+import type { Tag } from './plan-api';
 import { NOT_ASSESSED, standing } from './plan';
 import { focusLabel } from './schedule';
 import { Maple, Radii } from '@/constants/maple';
@@ -25,6 +26,7 @@ const ACTION: Readonly<Record<'lesson' | 'practice' | 'review', { label: string;
 };
 /** Shown until a teacher sets something or marked work shows a need. */
 export const NO_STEPS = 'Nothing to do next yet. Steps appear here when a teacher sets one, or your marked work or practice shows where to work.';
+const TAG_TONE: Readonly<Record<Tag, 'purple' | 'green' | 'grey'>> = { 'From your teacher': 'purple', 'Still know it?': 'green', 'Ready for more': 'grey' };
 const FOCUS_TONE = { 'Needs Attention': 'orange', 'Improve Further': 'purple', 'Keep Building': 'green', [NOT_ASSESSED]: 'grey' } as const;
 
 function Banner({ p, phone }: { p: PlanState; phone: boolean }) {
@@ -58,6 +60,11 @@ function NextSteps({ p }: { p: PlanState }) {
             <Text style={s.num}>{i + 1}</Text>
             {sub ? <SubjectIcon icon={sub.icon} tint={sub.tint} size={38} /> : null}
             <View style={s.nextText}>
+              {t.tag ? (
+                <View style={s.tag}>
+                  <Pill text={t.tag} tone={TAG_TONE[t.tag]} />
+                </View>
+              ) : null}
               <Text style={s.title}>{t.title}</Text>
               <Text style={k.small}>{t.sub}</Text>
             </View>
@@ -115,7 +122,7 @@ function ForYou({ p, phone }: { p: PlanState; phone: boolean }) {
           ))}
         </View>
       ) : (
-        <Text style={k.small}>{`No ${kind.toLowerCase()} picks this week. Try another filter.`}</Text>
+        <Text style={k.small}>{kind === 'All' ? 'No picks this week yet.' : `No ${kind.toLowerCase()} picks this week. Try another filter.`}</Text>
       )}
     </Card>
   );
@@ -226,6 +233,7 @@ const s = StyleSheet.create({
   bannerBtnText: { fontSize: 14, fontWeight: '700', color: BRAND_BLUE },
   next: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingVertical: 10 },
   nextText: { flex: 1, minWidth: 180 },
+  tag: { flexDirection: 'row', marginBottom: 4 },
   divider: { borderTopWidth: 1, borderTopColor: Maple.border },
   num: {
     width: 26,

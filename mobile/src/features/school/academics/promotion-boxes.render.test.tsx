@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { academicStructure } from '@/mock/school-academics';
 
+import { daysTyped } from './LaterChecksBox';
 import { PromotionDoors } from './PromotionDoors';
 import { percentTyped } from './PromotionRulesBox';
 
@@ -17,6 +18,7 @@ let mockAsked: { check?: string } = {};
 jest.mock('expo-router', () => ({ router: { setParams: (...a: unknown[]) => mockSetParams(...a) }, useLocalSearchParams: () => mockAsked, useIsFocused: () => true }));
 
 const BASE = '/api/v1/schools/{school}/promotion';
+const LATER = '/api/v1/schools/{school}/later-checks/';
 const SENT = { class_id: 5, class: 'S2 East', teacher_id: 7, status: 'sent', sent_by: 'Tessa Akello', sent_at: '2026-11-28T09:00:00Z', agreed_by: '', agreed_at: null };
 const OVERVIEW = { year: '2026', next_year: '2027', reviews: [SENT], can_agree: true, can_approve: true, can_set_rules: true, requests: 1 };
 const RULES = { average: 60, outcomes: 70, compulsory: 40, projects: 100, assessments: 100, subject_ids: null, version: 0, can_change: true, subjects: [{ subject_id: 1, name: 'English', core: true }, { subject_id: 2, name: 'Mathematics', core: true }, { subject_id: 3, name: 'Art', core: false }] };
@@ -66,6 +68,32 @@ it('saves a class’s own targets and compulsory subjects, and refuses what isn�
   await save();
   await waitFor(() => expect(mockPut).toHaveBeenCalled());
   expect(mockPut.mock.calls[0][1].body).toEqual({ average: 55, outcomes: 70, compulsory: 40, projects: 100, assessments: 100, subject_ids: [1, 2, 3] });
+});
+
+it('sets the school’s own days for showing a skill again, each after the one before', async () => {
+  answers({ [LATER]: { version: 0, days: [2, 7, 21, 45], end_of_term: true, can_change: true } });
+  mockPut.mockResolvedValue({ data: { version: 1, days: [3, 7, 21], end_of_term: false, can_change: true } });
+  await open();
+  await fireEvent.press(await screen.findByText('Later checks'));
+  const first = await screen.findByLabelText('First check after, days');
+  expect(screen.queryByText('Use Maple’s days')).toBeNull();
+  await fireEvent.changeText(first, '9');
+  await fireEvent.press(screen.getByText('Save'));
+  expect(screen.getByText('The second check has to come after the one before it.')).toBeTruthy();
+  expect(mockPut).not.toHaveBeenCalled();
+  await fireEvent.changeText(first, '3');
+  await fireEvent.press(screen.getByText('Remove the last one'));
+  await fireEvent.press(screen.getByRole('checkbox', { name: /end of term/ }));
+  expect(screen.getByText('Use Maple’s days')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Save'));
+  await waitFor(() => expect(mockPut).toHaveBeenCalled());
+  expect(mockPut.mock.calls[0]).toEqual([LATER, { params: { path: { school: 1 } }, body: { days: [3, 7, 21], end_of_term: false } }]);
+});
+
+test('a later check is a number of days, up to a year', () => {
+  expect(daysTyped(['2', '7'])).toEqual({ days: [2, 7] });
+  expect(daysTyped(['2', ''])).toEqual({ problem: 'Second check: type a number of days from 1 to 365.' });
+  expect(daysTyped(['366'])).toEqual({ problem: 'First check: type a number of days from 1 to 365.' });
 });
 
 it('agrees a class’s recommendations, or sends them back only with a reason', async () => {

@@ -90,7 +90,8 @@ LIMIT 20;
 -- name: ProgressExercises :many
 -- The exercises of the learner's classes and subjects that they may see, with how often they tried each, their best
 -- checked try as a percentage (-1 until a try is checked) and when they last tried it.
-SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id, e.difficulty,
+SELECT e.id, e.title, e.class_level_id, e.subject_id, e.topic_id, e.outcome_id, e.difficulty, (e.status = 'published')::boolean AS published,
+       (SELECT count(*) FROM exercise_questions q WHERE q.exercise_id = e.id)::int AS questions,
        (SELECT count(*) FROM exercise_attempts x WHERE x.exercise_id = e.id AND x.learner_id = sqlc.arg(learner_id))::int AS attempts,
        COALESCE((SELECT max(round(x.score * 100.0 / NULLIF(x.max_score, 0))) FROM exercise_attempts x
                  WHERE x.exercise_id = e.id AND x.learner_id = sqlc.arg(learner_id) AND x.checked), -1)::int AS best,

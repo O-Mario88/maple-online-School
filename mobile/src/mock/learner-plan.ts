@@ -103,7 +103,7 @@ export const learnerPlan = {
       action: 'review',
       href: '/learn/lessons?subject=Biology' as Href,
     },
-  ] as readonly { id: string; title: string; sub: string; subject: string; action: 'lesson' | 'practice' | 'review'; href: Href }[],
+  ] as readonly { id: string; tag?: 'From your teacher' | 'Still know it?' | 'Ready for more'; title: string; sub: string; subject: string; action: 'lesson' | 'practice' | 'review'; href: Href }[],
   /** What each recommended video is for. */
   picks: { 'vl-p1': 'Lessons', 'vl-c1': 'Lessons', 'vl-m4': 'Practice', 'vl-m6': 'Revision' } as Readonly<
     Record<string, 'Lessons' | 'Practice' | 'Revision'>

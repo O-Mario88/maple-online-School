@@ -47431,6 +47431,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/later-checks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** When the school's learners are asked to show a skill again; version 0 is Maple's own days */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The days */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LaterChecks"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /** Set the school's own days. Each save is a new version. For the head teacher, deputy and Director of Studies. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Days after the skill is first shown, the soonest first */
+                        days: number[];
+                        end_of_term: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The days */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LaterChecks"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/promotion/review-requests/": {
         parameters: {
             query?: never;
@@ -74931,7 +75006,7 @@ export interface components {
             opens: boolean;
         };
         StudyPlanItem: {
-            /** @description Stable while the item stands: rec- and its first recommendation, or need- and the outcome or topic for what Maple suggests */
+            /** @description Stable while the item stands: rec- and its first recommendation, need- and the outcome or topic for what Maple suggests, or again- and the topic for a later check */
             id: string;
             /**
              * @description maple is what the learner's own marked work and practice suggest where no teacher has set anything. It is never required
@@ -74943,6 +75018,7 @@ export interface components {
             skill: string;
             goal: string;
             criterion: string;
+            /** @description What it is for; retention is a later check, and challenge is harder work */
             purpose: string;
             required: boolean;
             resource: {
@@ -86411,6 +86487,15 @@ export interface components {
             /** @description How many were given it */
             learners: number;
             summary: components["schemas"]["ClassResultSummary"];
+        };
+        LaterChecks: {
+            /** @description 0 for Maple's own days */
+            version: number;
+            /** @description Days after the skill is first shown, the soonest first */
+            days: number[];
+            /** @description Whether it also comes back two weeks before the term ends */
+            end_of_term: boolean;
+            can_change: boolean;
         };
         SupportLine: {
             key: string;

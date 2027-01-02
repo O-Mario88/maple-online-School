@@ -7,7 +7,7 @@
  * topic's resources that cover the outcome. They may try again as often as they like; the first
  * try can count in their Skill Tree, and no try is a teacher's assessment of an outcome.
  */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -34,7 +34,10 @@ interface ExerciseWorkspaceProps {
 
 export function ExerciseWorkspace({ subjectKey, exercise, inTopic = false }: ExerciseWorkspaceProps) {
   const view = useLearnerExercise(subjectKey, exercise);
-  const back = <Button label={inTopic ? 'Back to the topic' : 'All exercises'} variant="tertiary" size="compact" onPress={() => router.setParams({ exercise: undefined })} />;
+  // A later check (?again=1) asks for the work afresh, so it opens on the questions and not on the last answers.
+  const { again } = useLocalSearchParams<{ again?: string }>();
+  const afresh = again === '1';
+  const back = <Button label={inTopic ? 'Back to the topic' : 'All exercises'} variant="tertiary" size="compact" onPress={() => router.setParams({ exercise: undefined, again: undefined })} />;
   if (view.isPending) return <Loading label="Loading the exercise" />;
   if (view.isError) {
     return (
@@ -51,7 +54,7 @@ export function ExerciseWorkspace({ subjectKey, exercise, inTopic = false }: Exe
     <View style={st.stack}>
       <Heading icon="edit" title={view.data.exercise.title} action={back} />
       <About practice={view.data} />
-      <Practice key={view.data.exercise.id} subjectKey={subjectKey} practice={view.data} inTopic={inTopic} />
+      <Practice key={`${view.data.exercise.id} ${afresh}`} subjectKey={subjectKey} practice={view.data} inTopic={inTopic} afresh={afresh && view.data.exercise.status === 'published'} />
     </View>
   );
 }
@@ -81,10 +84,10 @@ interface PracticeProps {
 }
 
 /** The questions to answer, or the marked try. Going from one to the other starts at its top: the button is at the foot. */
-function Practice({ subjectKey, practice, inTopic }: PracticeProps) {
+function Practice({ subjectKey, practice, inTopic, afresh }: PracticeProps & { afresh: boolean }) {
   const { attempt } = practice;
   // The try being bettered, so a new try's marks show as soon as they are in.
-  const [again, setAgain] = useState<number | null>(null);
+  const [again, setAgain] = useState<number | null>(afresh ? (attempt?.id ?? null) : null);
   const answering = attempt === null || again === attempt.id;
   const top = useNextInSight(`${attempt?.id ?? 0} ${answering ? 'answering' : 'marked'}`, true, true);
   return (

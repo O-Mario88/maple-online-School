@@ -17249,6 +17249,33 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/later-checks/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: When the school's learners are asked to show a skill again; version 0 is Maple's own days
+      responses:
+        "200": { description: The days, content: { application/json: { schema: { $ref: "#/components/schemas/LaterChecks" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Set the school's own days. Each save is a new version. For the head teacher, deputy and Director of Studies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [days, end_of_term]
+              properties:
+                days: { type: array, minItems: 1, maxItems: 6, items: { type: integer, minimum: 1, maximum: 365 }, description: "Days after the skill is first shown, the soonest first" }
+                end_of_term: { type: boolean }
+      responses:
+        "200": { description: The days, content: { application/json: { schema: { $ref: "#/components/schemas/LaterChecks" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/promotion/review-requests/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -29156,14 +29183,14 @@ components:
       type: object
       required: [id, recommendations, subject, skill, goal, criterion, purpose, required, resource, steps, effort_minutes, due_on, fallback, state, why, teachers, outcome, answers, check, source]
       properties:
-        id: { type: string, description: "Stable while the item stands: rec- and its first recommendation, or need- and the outcome or topic for what Maple suggests" }
+        id: { type: string, description: "Stable while the item stands: rec- and its first recommendation, need- and the outcome or topic for what Maple suggests, or again- and the topic for a later check" }
         source: { type: string, enum: [teacher, maple], description: "maple is what the learner's own marked work and practice suggest where no teacher has set anything. It is never required" }
         recommendations: { type: array, items: { type: integer, format: int64 } }
         subject: { type: string }
         skill: { type: string }
         goal: { type: string }
         criterion: { type: string }
-        purpose: { type: string }
+        purpose: { type: string, description: "What it is for; retention is a later check, and challenge is harder work" }
         required: { type: boolean }
         resource:
           type: object
@@ -40086,6 +40113,14 @@ components:
         marked_at: { type: [string, "null"], format: date-time }
         learners: { type: integer, description: How many were given it }
         summary: { $ref: "#/components/schemas/ClassResultSummary" }
+    LaterChecks:
+      type: object
+      required: [version, days, end_of_term, can_change]
+      properties:
+        version: { type: integer, description: 0 for Maple's own days }
+        days: { type: array, items: { type: integer }, description: "Days after the skill is first shown, the soonest first" }
+        end_of_term: { type: boolean, description: Whether it also comes back two weeks before the term ends }
+        can_change: { type: boolean }
     SupportLine:
       type: object
       required: [key, subject, topic, topic_id, outcome, outcome_id, purpose, class, squad, set_on, due_on, review_on, stage, finished, checked, improved, kept, next_on, studies, learners]

@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 
 const mockSight = jest.fn();
+let mockParams: { again?: string } = {};
 jest.mock('@/components/shell/bring-into-view', () => ({ useNextInSight: (who: string, arrived: boolean, follow: boolean) => (mockSight(who, arrived, follow), { current: null }) }));
 
 let mockPractice: Record<string, unknown> = {
@@ -14,7 +15,7 @@ let mockPractice: Record<string, unknown> = {
 };
 
 jest.mock('@/lib/api/client', () => ({ api: {} }));
-jest.mock('expo-router', () => ({ router: { setParams: jest.fn(), push: jest.fn() }, useIsFocused: () => true }));
+jest.mock('expo-router', () => ({ router: { setParams: jest.fn(), push: jest.fn() }, useIsFocused: () => true, useLocalSearchParams: () => mockParams }));
 jest.mock('./subjects-api', () => ({
   useLearnerExercise: () => ({ data: mockPractice, isPending: false, isError: false }),
   useExerciseTries: () => ({ check: { isPending: false, error: null, mutateAsync: jest.fn() }, selfCheck: { error: null, mutate: jest.fn() }, think: { isPending: false, error: null, mutate: jest.fn() } }),
@@ -43,4 +44,12 @@ test('checking the work and trying again each start at the top of what opens', a
   expect(new Set([answering, shown, again]).size).toBe(3);
   await fireEvent.press(screen.getByText('Back to my last try'));
   expect(mockSight.mock.lastCall).toEqual([shown, true, true]);
+});
+
+test('a later check opens on the questions, with the last answers out of sight', async () => {
+  mockParams = { again: '1' };
+  await render(<ExerciseWorkspace subjectKey="class-112" exercise={2} />);
+  expect(screen.getByText('Check my work')).toBeTruthy();
+  expect(screen.queryByText('1 out of 1 (100%)')).toBeNull();
+  mockParams = {};
 });

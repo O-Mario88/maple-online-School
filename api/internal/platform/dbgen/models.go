@@ -3221,6 +3221,16 @@ type JournalLine struct {
 	FxRateMicros       pgtype.Int8
 }
 
+type LaterCheckPolicy struct {
+	ID        int64
+	SchoolID  int64
+	Version   int32
+	Days      []int16
+	EndOfTerm bool
+	SetBy     pgtype.Int8
+	SetAt     pgtype.Timestamptz
+}
+
 type LaunchWaitlist struct {
 	ID         int64
 	Country    string
