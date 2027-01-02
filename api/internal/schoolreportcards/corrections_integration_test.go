@@ -116,6 +116,38 @@ func TestAClosedTermsMarksStayAndAPublishedCardIsStillCorrected(t *testing.T) {
 		"student": s.amy, "mark": 41, "reason": "Page two was counted twice."}, http.StatusOK)
 }
 
+// A learner whose promotion waits on a mark nobody entered could never get it: a year is decided only once its terms are
+// closed. So the missing mark still comes in, for them alone, and no mark already there changes.
+func TestAMissingMarkStillComesInForALearnerWhosePromotionWaitsOnIt(t *testing.T) {
+	s := setup(t)
+	s.mark(t, s.maths, s.amy, 62)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := s.Pool.Exec(t.Context(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	year := scalar[int64](t, s.World, `INSERT INTO school_academic_years (institution_id, name, start_date, end_date)
+		SELECT $1, '2026', start_date, end_date FROM scheduling_academicterm WHERE id = $2 RETURNING id`, s.school, s.term)
+	exec(`UPDATE scheduling_academicterm SET academic_year_id = $2, closed_at = now() WHERE id = $1`, s.term, year)
+	late := func(subject, student int64, mark float64, want int) {
+		t.Helper()
+		s.call(t, s.head, http.MethodPut, "marks/", map[string]any{"term": s.term, "class": s.class, "subject": subject,
+			"marks": []map[string]any{{"student": student, "mark": mark}}}, want)
+	}
+	late(s.eng, s.amy, 70, http.StatusConflict) // nothing waits on it yet
+	review := scalar[int64](t, s.World, `INSERT INTO promotion_reviews (school_id, class_id, year_id, status) VALUES ($1, $2, $3, 'agreed') RETURNING id`, s.school, s.class, year)
+	exec(`INSERT INTO promotion_decisions (review_id, learner_id, suggested, evidence, recommended, decided)
+		VALUES ($1, $2, 'insufficient', '{}', 'insufficient', 'insufficient'), ($1, $3, 'promote', '{}', 'promote', 'promote')`, review, s.amy, s.ben)
+	late(s.maths, s.amy, 90, http.StatusConflict)
+	late(s.eng, s.ben, 70, http.StatusConflict)
+	late(s.eng, s.amy, 70, http.StatusOK)
+	late(s.eng, s.amy, 75, http.StatusConflict)
+	if got := scalar[float64](t, s.World, `SELECT total_score::float8 FROM grading_subjectgrade WHERE student_id = $1 AND term_id = $2 AND subject_id = $3`, s.amy, s.term, s.eng); got != 70 {
+		t.Errorf("the mark that came in: %v", got)
+	}
+}
+
 // A year's report cards stay listed under the class they were given in once its learners have moved up, and one of them
 // is still corrected; a learner who joined the class since isn't among them.
 func TestLastYearsCardsStayWithTheirClassOnceItsLearnersMoveUp(t *testing.T) {

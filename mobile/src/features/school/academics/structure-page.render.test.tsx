@@ -3,7 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as schoolAdmin from '@/mock/school-admin';
 
 import { applySample, withTemplate } from './sample';
-import { StructureDesk } from './StructureViews';
+import type { StructureLive } from './structure';
+import { StructureBody, StructureDesk } from './StructureViews';
+import type { YearMove } from './year-move';
 
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/lib/auth/auth-context', () => ({
@@ -130,4 +132,17 @@ describe('the sample’s answers to the forms', () => {
     expect(bare.added).toEqual({ scales: sample.levels.length, frameworks: sample.levels.length });
     expect(bare.s.scales.every((x) => x.is_active && x.bands.length === 4)).toBe(true);
   });
+});
+
+it('opens the Headteacher’s decision for the notice that asks for it, until they close it', async () => {
+  const learner = { id: 1, name: 'Liam Okello', class: 'S2', average: 78, stream_id: 21, suggested: 'promote', recommended: 'promote', reason: '', decided: '', condition: '', due_on: null } as const;
+  const yearMove: YearMove = { year_id: 4, year: '2026', next_year: '2027', levels: [{ id: 12, name: 'S2', next: 'S3', streams: [{ id: 21, name: 'S3 East' }], learners: [learner], reviews: [] }] };
+  const onDecided = jest.fn();
+  const body = (deciding: boolean) => <StructureBody me={{ name: 'Hope', role: 'Headteacher' } as never} s={sample} live={{ yearMove } as unknown as StructureLive} phone deciding={deciding} onDecided={onDecided} />;
+  await render(body(true));
+  expect(screen.getByText('Approve and tell families')).toBeTruthy();
+  await fireEvent.press(screen.getAllByLabelText('Close')[0]);
+  expect(onDecided).toHaveBeenCalled();
+  await screen.rerender(body(false));
+  expect(screen.queryByText('Approve and tell families')).toBeNull();
 });

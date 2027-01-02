@@ -28,6 +28,7 @@ import { CalendarCard, GradingCard } from './StructureRail';
 import { SubjectClassBox } from './SubjectClassBox';
 import { SubjectForm } from './StructureSubjectForm';
 import { CalendarTab, CompetenciesTab, OverviewTab, ScalesTab, StreamsTab } from './StructureTabs';
+import { undecided } from './year-move';
 
 export const STRUCTURE_TITLE = 'Academic Structure';
 const SEARCH = 'Search campuses, streams, subjects, grading scales…';
@@ -86,11 +87,16 @@ interface BodyProps {
   actions?: LeadershipActions;
   /** The sheets a part's controls open in a build that has its own. */
   sheets?: ReactNode;
+  /** Promotion's buttons in the calendar card, in a build that keeps promotion. */
+  promotion?: ReactNode;
+  /** A notice sent the Headteacher here to decide who moves up: the box is open until they close it. */
+  deciding?: boolean;
+  onDecided?: () => void;
 }
 
 type Open = { unit: Unit; id: number } | { subject: number } | { subjectClass: number } | 'menu' | 'closing' | 'moving' | null;
 
-export function StructureBody({ me, s, live, phone, leadership, actions, sheets }: BodyProps) {
+export function StructureBody({ me, s, live, phone, leadership, actions, sheets, promotion, deciding, onDecided }: BodyProps) {
   const { width } = useWindowDimensions();
   const room = width < NARROW ? 'phone' : !phone && width >= WIDE ? 'wide' : 'narrow';
   const today = useMemo(() => new Date(), []);
@@ -150,7 +156,9 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
           {tab === 'competencies' ? <CompetenciesTab s={s} onOpen={openUnit} /> : null}
         </Card>
         <View style={[st.rail, room === 'wide' && st.side]}>
-          <CalendarCard s={s} today={today} onCloseTerm={() => setOpen('closing')} moving={live.yearMove} onMoveUp={() => setOpen('moving')} />
+          <CalendarCard s={s} today={today} onCloseTerm={() => setOpen('closing')} moving={live.yearMove} onMoveUp={() => setOpen('moving')}>
+            {promotion}
+          </CalendarCard>
           <GradingCard s={s} level={level} />
         </View>
       </View>
@@ -170,7 +178,16 @@ export function StructureBody({ me, s, live, phone, leadership, actions, sheets 
         {subject !== null ? <SubjectForm key={subject} s={s} level={level} id={subject} live={live} onClose={close} /> : null}
       </FormSheet>
       {subjectClass !== null ? <SubjectClassBox key={subjectClass} s={s} id={subjectClass} live={live} onClose={close} /> : null}
-      {open === 'moving' && live.yearMove ? <MoveUpBox year={live.yearMove} live={live} onClose={close} /> : null}
+      {live.yearMove && (open === 'moving' || (deciding && open === null && undecided(live.yearMove) > 0)) ? (
+        <MoveUpBox
+          year={live.yearMove}
+          live={live}
+          onClose={() => {
+            close();
+            onDecided?.();
+          }}
+        />
+      ) : null}
       {open === 'closing' && running ? <CloseTermBox s={s} term={running} live={live} onClose={close} /> : null}
     </StructureFrame>
   );

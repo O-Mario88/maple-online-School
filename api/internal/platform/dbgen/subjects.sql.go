@@ -11,6 +11,68 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const learnerLastSubjects = `-- name: LearnerLastSubjects :many
+SELECT DISTINCT ON (cs.id) c.id AS class_id, t.id AS track_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
+       COALESCE(NULLIF(isub.custom_name, ''), cs.name)::text AS subject_name, cs.name AS curriculum_subject, COALESCE(x.board, '')::text AS board,
+       (SELECT count(*) FROM curriculum_topic tp WHERE tp.subject_id = cs.id AND tp.class_level_id = cl.id)::bigint AS topics
+FROM (SELECT m.school_id, f.class_level_id FROM learner_year_moves m JOIN classes_class f ON f.id = m.from_class_id
+       WHERE m.learner_id = $1 AND m.outcome = 'up' AND m.decided_at > now() - interval '1 year'
+       ORDER BY m.decided_at DESC, m.id DESC LIMIT 1) last
+JOIN classes_class c ON c.institution_id = last.school_id AND c.class_level_id = last.class_level_id
+JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = $1
+JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+LEFT JOIN education_level_exams x ON x.education_level_id = el.id
+JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+JOIN curriculum_subject cs ON cs.id = isub.subject_id
+ORDER BY cs.id, c.id DESC
+`
+
+type LearnerLastSubjectsRow struct {
+	ClassID           int64
+	TrackID           int64
+	LevelID           int64
+	LevelName         string
+	SubjectID         int64
+	SubjectName       string
+	CurriculumSubject string
+	Board             string
+	Topics            int64
+}
+
+// The subjects of the class a learner's school moved them up from in the last year: what they missed there is still
+// theirs to study, so its links go on opening once they have left it.
+func (q *Queries) LearnerLastSubjects(ctx context.Context, learnerID int64) ([]LearnerLastSubjectsRow, error) {
+	rows, err := q.db.Query(ctx, learnerLastSubjects, learnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerLastSubjectsRow{}
+	for rows.Next() {
+		var i LearnerLastSubjectsRow
+		if err := rows.Scan(
+			&i.ClassID,
+			&i.TrackID,
+			&i.LevelID,
+			&i.LevelName,
+			&i.SubjectID,
+			&i.SubjectName,
+			&i.CurriculumSubject,
+			&i.Board,
+			&i.Topics,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const learnerSetupContext = `-- name: LearnerSetupContext :one
 SELECT s.track_id, s.class_level_id AS level_id, cl.name AS level_name, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country,
        COALESCE(x.board, '')::text AS board

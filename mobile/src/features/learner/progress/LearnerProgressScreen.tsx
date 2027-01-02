@@ -16,6 +16,7 @@ import { useOpenTabInView } from '@/components/ui/open-tab-in-view';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { PlanPages } from '@/features/learner/frame/SectionTabs';
 import { levelLabel } from '@/features/learner/subjects/subject-library';
+import { ReadinessCard } from '@/features/promotion/ReadinessCard';
 import { sumMeasures } from '@/lib/curriculum/progress';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
 import type { IconName } from '@/lib/icons';
@@ -190,6 +191,7 @@ export function LearnerProgressScreen() {
           onViewAllSubjects={() => show('subjects')}
         />
       ) : null}
+      {view === 'overview' && data ? <ReadinessCard /> : null}
       {view === 'subjects' && data ? (
         <ProgressSubjects
           subjects={data.subjects}

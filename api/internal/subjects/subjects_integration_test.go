@@ -9,8 +9,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -383,6 +386,40 @@ func TestASubjectTheLearnerDoesNotHaveIsNotFound(t *testing.T) {
 		if code, body := l.get(l.learner, path); code != http.StatusNotFound {
 			t.Errorf("GET %s = %d %v, want 404", path, code, body)
 		}
+	}
+}
+
+// A learner their school moved up goes on opening what they missed in the class they left, for a year and no longer.
+func TestTheClassALearnerMovedUpFromStaysOpenToStudy(t *testing.T) {
+	l := newLibraryWorld(t)
+	next := l.scalar(`SELECT id FROM curriculum_classlevel WHERE level_id = (SELECT level_id FROM curriculum_classlevel WHERE id = $1) AND id <> $1 ORDER BY id LIMIT 1`, l.level)
+	l.exec(`UPDATE account_setups SET class_level_id = $2 WHERE account_id = $1`, l.learner, next)
+	l.exec(`DELETE FROM account_setup_subjects WHERE account_id = $1`, l.learner)
+	l.exec(`UPDATE classes_classenrollment SET status = 'suspended' WHERE student_id = $1`, l.learner)
+	page := fmt.Sprintf("class-%d/", l.class)
+	if code, _ := l.get(l.learner, page); code != http.StatusNotFound {
+		t.Errorf("a class they only left = %d, want 404", code)
+	}
+	year := l.scalar(`INSERT INTO school_academic_years (institution_id, name, start_date, end_date) VALUES ($1, '2026', '2026-02-01', '2026-12-10') RETURNING id`, l.school)
+	l.exec(`INSERT INTO learner_year_moves (school_id, learner_id, year_id, outcome, from_class_id, year_closed) VALUES ($1, $2, $3, 'up', $4, now())`, l.school, l.learner, year, l.class)
+	code, body := l.get(l.learner, page)
+	if code != http.StatusOK || body["subject"].(map[string]any)["class"] != nil {
+		t.Errorf("the class they moved up from = %d %v", code, body["subject"])
+	}
+	_, all := l.get(l.learner, "")
+	for _, s := range list(all["subjects"]) {
+		if s["key"] == fmt.Sprintf("class-%d", l.class) {
+			t.Errorf("it is not one of this year's subjects: %v", s)
+		}
+	}
+	h := NewHandler(l.w.Pool, library.NewPostgresStore(l.w.Pool), l.w.Auth.RequireUser)
+	steps, err := h.StepsToLift(t.Context(), learnerview.View{Learner: identity.User{ID: l.learner, Role: "student"}}, nextsteps.Ask{Low: []int64{l.maths}, LastClass: true})
+	if err != nil || len(steps) != 1 || steps[0].Link != fmt.Sprintf("/learn/subjects/class-%d", l.class) {
+		t.Errorf("its study, %v: %+v", err, steps)
+	}
+	l.exec(`UPDATE learner_year_moves SET decided_at = now() - interval '13 months' WHERE learner_id = $1`, l.learner)
+	if code, _ := l.get(l.learner, page); code != http.StatusNotFound {
+		t.Errorf("more than a year on = %d, want 404", code)
 	}
 }
 

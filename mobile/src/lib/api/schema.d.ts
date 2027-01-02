@@ -46513,8 +46513,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Move learners up a class, keep them in theirs, or end their place; all of those sent or none
-         * @description Their marks, report cards and work stay theirs. Each learner is decided once a year.
+         * The head teacher's or deputy's decision about learners at the end of a year, which moves them; all of those sent or none
+         * @description The class's review must be agreed first, by other people (not_agreed, same_person). A remedial assessment, an academic review or missing marks leaves the learner undecided. Their marks, report cards and work stay theirs.
          */
         post: {
             parameters: {
@@ -46546,6 +46546,592 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 /** @description The list has changed (list_changed), or a class has no place left (class_full) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** How far the school's promotion reviews have gone; every class's for its leaders, their own for a class teacher */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reviews */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionOverview"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/classes/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                class: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A class at the end of its year, with each learner's evidence and what Maple suggests. For its class teacher and the school's leaders.
+         * @description Opens in the year's last term (no_year before it).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The review */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionReview"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/classes/{class}/recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                class: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep what the class teacher recommends; all of those sent or none
+         * @description One that differs from Maple's suggestion needs a reason.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionRecommendations"];
+                };
+            };
+            responses: {
+                /** @description The review as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionReview"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already sent (already_sent), or the class has changed (list_changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/classes/{class}/steps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                class: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the recommendations to the Director of Studies, agree to them, or send them back */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        step: "send" | "agree" | "return";
+                        /** @description What to look at again, for return. */
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The review as it now is */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionReview"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Someone has no recommendation (undecided), it was not sent (not_sent) or already was (already_sent), or the same person sent it (same_person) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/classes/{class}/learners/{learner}/study/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                class: number;
+                learner: number;
+            };
+            cookie?: never;
+        };
+        /** What one learner of the class should study next, their weakest compulsory subject first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    class: number;
+                    learner: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The study */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            steps: components["schemas"]["PromotionWork"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/rules/{level}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                level: number;
+            };
+            cookie?: never;
+        };
+        /** The targets a class level's learners are measured against; version 0 is Maple's own */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    level: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The targets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionRules"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /** Set the school's own targets for a class level. Each save is a new version. For the head teacher, deputy and Director of Studies. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    level: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionRulesInput"];
+                };
+            };
+            responses: {
+                /** @description The targets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionRules"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/review-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /** Parents' requests that the school look at a promotion decision again. For the head teacher and deputy. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The requests, unanswered first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requests: components["schemas"]["PromotionRequest"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/promotion/review-requests/{request}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                request: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Answer a parent's request, once; the parent is told */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    request: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answer: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Answered */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            answered: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already answered (answered) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/promotion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in learner's readiness for the next class, from released marks only */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where they stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionStanding"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learners/{id}/promotion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A child's readiness for the next class, for their approved parent or guardian */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where they stand */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionStanding"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learners/{id}/promotion/review-request/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A parent asks the school to look at its decision again, within 14 days of it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Asked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            asked: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Nothing was decided yet (nothing_decided), it was already asked (already_asked), or 14 days have passed (too_late) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -74124,6 +74710,245 @@ export interface components {
                 start_date: string;
             } | null;
         };
+        /** @enum {string} */
+        PromotionDecisionKind: "promote" | "promote_enrichment" | "promote_support" | "conditional" | "remedial" | "academic_review" | "insufficient" | "repeat";
+        PromotionCount: {
+            met: number;
+            /** @description 0 when there was nothing to do. */
+            of: number;
+        };
+        PromotionSubject: {
+            /** Format: int64 */
+            subject_id: number;
+            name: string;
+            /**
+             * Format: double
+             * @description Null when it has no mark; never read as zero.
+             */
+            mark: number | null;
+        };
+        PromotionTargets: {
+            average: number;
+            outcomes: number;
+            compulsory: number;
+            projects: number;
+            assessments: number;
+        };
+        PromotionWork: {
+            id: string;
+            /** Format: int64 */
+            subject_id: number;
+            skill: string;
+            /**
+             * Format: int64
+             * @description 0 where only the topic is known.
+             */
+            outcome_id: number;
+            /** @description What a teacher could set, as in StudyResource; empty for a topic to revisit. */
+            ref: string;
+            /** @description A teacher already set it. */
+            set: boolean;
+            subject: string;
+            topic: string;
+            title: string;
+            why: string;
+            kind: string;
+            link: string;
+            minutes: number;
+        };
+        PromotionLearner: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /**
+             * Format: double
+             * @description The year's average; null when nothing was marked.
+             */
+            average: number | null;
+            outcomes: components["schemas"]["PromotionCount"];
+            compulsory: components["schemas"]["PromotionSubject"][];
+            /** @description Outcomes in compulsory subjects whose latest evidence still needs practice. */
+            critical: string[];
+            projects: components["schemas"]["PromotionCount"];
+            assessments: components["schemas"]["PromotionCount"];
+            band: string;
+            /** @description The compulsory subjects under the target. */
+            below: components["schemas"]["PromotionSubject"][];
+            suggested: components["schemas"]["PromotionDecisionKind"];
+            /** @description A PromotionDecisionKind, or empty before the class teacher has chosen. */
+            recommended: string;
+            reason: string;
+            /** @description A PromotionDecisionKind, or empty before the head teacher has. */
+            decided: string;
+        };
+        PromotionReview: {
+            year: string;
+            next_year: string;
+            /** Format: int64 */
+            class_id: number;
+            class: string;
+            level: string;
+            next: string;
+            /** @enum {string} */
+            status: "draft" | "sent" | "agreed" | "returned" | "approved";
+            sent_by: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            agreed_by: string;
+            /** Format: date-time */
+            agreed_at: string | null;
+            returned_note: string;
+            can_recommend: boolean;
+            can_agree: boolean;
+            targets: components["schemas"]["PromotionTargets"];
+            marked: components["schemas"]["PromotionCount"];
+            learners: components["schemas"]["PromotionLearner"][];
+        };
+        PromotionClassReview: {
+            /** Format: int64 */
+            class_id: number;
+            /**
+             * Format: int64
+             * @description Its class teacher.
+             */
+            teacher_id: number;
+            class: string;
+            /** @enum {string} */
+            status: "draft" | "sent" | "agreed" | "returned" | "approved";
+            sent_by: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            agreed_by: string;
+            /** Format: date-time */
+            agreed_at: string | null;
+        };
+        PromotionOverview: {
+            /** @description Empty before the year's last term. */
+            year: string;
+            next_year: string;
+            reviews: components["schemas"]["PromotionClassReview"][];
+            can_agree: boolean;
+            can_approve: boolean;
+            can_set_rules: boolean;
+            /** @description Parents' requests still to answer, for those who answer them. */
+            requests: number;
+        };
+        PromotionRecommendations: {
+            learners: {
+                /** Format: int64 */
+                learner_id: number;
+                recommend: components["schemas"]["PromotionDecisionKind"];
+                reason?: string;
+            }[];
+        };
+        PromotionRulesInput: {
+            average: number;
+            outcomes: number;
+            compulsory: number;
+            projects: number;
+            assessments: number;
+            /** @description The compulsory subjects; null follows the school's subject offerings. */
+            subject_ids: number[] | null;
+        };
+        PromotionRules: {
+            average: number;
+            outcomes: number;
+            compulsory: number;
+            projects: number;
+            assessments: number;
+            subject_ids: number[] | null;
+            version: number;
+            can_change: boolean;
+            /** @description The subjects taught to the level. A core one is compulsory where subject_ids is null. */
+            subjects: {
+                /** Format: int64 */
+                subject_id: number;
+                name: string;
+                core: boolean;
+            }[];
+        };
+        PromotionReviewRequest: {
+            /** Format: int64 */
+            id: number;
+            reason: string;
+            /** Format: date-time */
+            asked_at: string;
+            answer: string;
+            /** Format: date-time */
+            answered_at: string | null;
+        };
+        PromotionRequest: {
+            /** Format: int64 */
+            id: number;
+            reason: string;
+            /** Format: date-time */
+            asked_at: string;
+            answer: string;
+            /** Format: date-time */
+            answered_at: string | null;
+            learner: string;
+            class: string;
+            decided: string;
+            asked_by: string;
+        };
+        PromotionStanding: {
+            /** @enum {string} */
+            kind: "school" | "independent";
+            level: string;
+            /** @description Empty for the last class of a stage. */
+            next: string;
+            targets: components["schemas"]["PromotionTargets"];
+            /**
+             * Format: double
+             * @description The year's average; null when nothing was marked.
+             */
+            average: number | null;
+            outcomes: components["schemas"]["PromotionCount"];
+            compulsory: components["schemas"]["PromotionSubject"][];
+            /** @description Outcomes in compulsory subjects whose latest evidence still needs practice. */
+            critical: string[];
+            projects: components["schemas"]["PromotionCount"];
+            assessments: components["schemas"]["PromotionCount"];
+            /** @enum {string} */
+            standing: "on_course" | "with_support" | "below" | "not_enough";
+            work: components["schemas"]["PromotionWork"][];
+            /** @description The school's decision, once it is approved. */
+            decision: {
+                decided: components["schemas"]["PromotionDecisionKind"];
+                /** Format: date-time */
+                decided_at: string;
+                year: string;
+                from: string;
+                /** @description The class they go to or stay in. */
+                class: string;
+                /**
+                 * Format: date
+                 * @description The next year's first day, where the school has set it.
+                 */
+                starts_on: string | null;
+                reason: string;
+                condition: string;
+                /** Format: date */
+                due_on: string | null;
+                /** Format: date */
+                ask_until: string;
+                can_ask: boolean;
+                request: components["schemas"]["PromotionReviewRequest"] | null;
+            } | null;
+            /** @description An independent learner's last finished year. */
+            progression: {
+                year: number;
+                from: string;
+                to: string;
+                moved: boolean;
+                met_all: boolean;
+                /** @description The year is the latest one begun. */
+                current: boolean;
+                /** Format: double */
+                average: number | null;
+                outcomes: components["schemas"]["PromotionCount"];
+            } | null;
+        };
         YearMove: {
             /**
              * Format: int64
@@ -74156,7 +74981,19 @@ export interface components {
                      * @description The class they would move to.
                      */
                     stream_id: number | null;
+                    /** @description What Maple suggested; empty before the class's review was sent. */
+                    suggested: string;
+                    /** @description What the class teacher recommended. */
+                    recommended: string;
+                    reason: string;
+                    /** @description The head teacher's decision so far, for one still waiting. */
+                    decided: string;
+                    condition: string;
+                    /** Format: date */
+                    due_on: string | null;
                 }[];
+                /** @description How far each of the level's classes has gone in its promotion review. */
+                reviews: components["schemas"]["PromotionClassReview"][];
             }[];
         };
         YearMoveInput: {
@@ -74166,12 +75003,19 @@ export interface components {
                 /** Format: int64 */
                 learner_id: number;
                 /** @enum {string} */
-                next: "up" | "stay" | "leave";
+                decision: "promote" | "promote_enrichment" | "promote_support" | "conditional" | "remedial" | "academic_review" | "insufficient" | "repeat" | "leave";
                 /**
                  * Format: int64
-                 * @description The class they move to, for up.
+                 * @description The class they move to, for a promotion.
                  */
                 stream_id?: number;
+                /** @description What must be met, for conditional and remedial. */
+                condition?: string;
+                /**
+                 * Format: date
+                 * @description By when, for conditional and remedial.
+                 */
+                due_on?: string;
             }[];
         };
         TermTally: {

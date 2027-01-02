@@ -24,11 +24,12 @@ const issueWindowDays = 45
 const Issuer = "Maple Online School"
 
 // dueYears are the independent learners whose year has ended in the window and who have no certificate for it: an
-// active account with its own set-up and no active class at a school in that curriculum (a school's learner gets the
+// active account with its own set-up, or that has since moved up from the class, and no active class at a school in that curriculum (a school's learner gets the
 // school's report card), with the curriculum's latest year that has ended.
 const dueYears = `
 	SELECT s.account_id, s.class_level_id, cl.name, y.year, split_part(u.full_name, ' ', 1)
-	FROM account_setups s
+	FROM (SELECT account_id, class_level_id FROM account_setups
+	      UNION SELECT learner_id, from_level_id FROM independent_progressions WHERE moved_at IS NOT NULL) s
 	JOIN accounts_user u ON u.id = s.account_id AND u.is_active
 	JOIN curriculum_classlevel cl ON cl.id = s.class_level_id
 	JOIN curriculum_educationlevel el ON el.id = cl.level_id

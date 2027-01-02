@@ -431,7 +431,7 @@ export function closingRows(c: TermClosing): { label: string; value: string; don
 /** What closing the term does, and what follows it. */
 export function afterClosing(c: TermClosing): string {
   const next = c.next ? `${c.next.name} starts on ${longDate(c.next.start_date)}.` : 'The school has no term after it yet: add the next one, and it becomes the current term.';
-  return `Once closed, the term’s marks, registers and remarks can’t be changed, and it can’t be opened again. A published card can still be corrected with a reason. ${next}`;
+  return `Once closed, the term’s marks, registers and remarks can’t be changed, and it can’t be opened again. A published card can still be corrected with a reason, and a mark that a learner’s promotion waits on can still be added. ${next}`;
 }
 
 export function unmarkedNote(n: number): string {

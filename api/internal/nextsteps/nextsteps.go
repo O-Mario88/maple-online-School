@@ -15,7 +15,7 @@ type Step struct {
 	SubjectKey string
 	SubjectID  int64
 	Subject    string
-	TopicID    int64
+	TopicID    int64 // 0 where the need is known only by its subject
 	Topic      string
 	OutcomeID  int64 // 0 where the need is known only by its topic
 	Outcome    string
@@ -24,7 +24,9 @@ type Step struct {
 	Kind       string // exercise, integration, project, practical, topic, or the kind of a teacher's resource
 	Title      string
 	Link       string
-	Minutes    int
+	// Ref names the exercise or activity a teacher could set, as study recommendations do; empty for a topic to revisit.
+	Ref     string
+	Minutes int
 	// Set is whether a teacher set it; otherwise Maple suggests it and it is never required.
 	Set bool
 }
@@ -33,6 +35,9 @@ type Step struct {
 func (s Step) ID() string {
 	if s.OutcomeID != 0 {
 		return "need-outcome-" + strconv.FormatInt(s.OutcomeID, 10)
+	}
+	if s.TopicID == 0 {
+		return "need-subject-" + strconv.FormatInt(s.SubjectID, 10)
 	}
 	return "need-topic-" + strconv.FormatInt(s.TopicID, 10)
 }
@@ -47,3 +52,13 @@ func (s Step) Skill() string {
 
 // Reader reads the steps of a learner as the viewer may see them.
 type Reader func(ctx context.Context, v learnerview.View) ([]Step, error)
+
+// Ask is which study a promotion needs: somewhere to start in each of the low subjects that no step is about, and
+// whether it is the study of the class the learner has moved up from.
+type Ask struct {
+	Low       []int64
+	LastClass bool
+}
+
+// Lifter reads the same steps for what is asked.
+type Lifter func(ctx context.Context, v learnerview.View, ask Ask) ([]Step, error)

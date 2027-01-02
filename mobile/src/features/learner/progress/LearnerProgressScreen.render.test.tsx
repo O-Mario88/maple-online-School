@@ -12,6 +12,9 @@ import type { LearnerProgress } from '@/lib/curriculum/progress';
 
 import { LearnerProgressScreen } from './LearnerProgressScreen';
 
+// Promotion readiness reads its own records and has its own tests (features/promotion).
+jest.mock('@/features/promotion/ReadinessCard', () => ({ ReadinessCard: () => null }));
+
 const mockSetParams = jest.fn();
 let mockParams: Record<string, string> = {};
 

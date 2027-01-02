@@ -3,6 +3,7 @@ package subjects
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerlink"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
@@ -15,6 +16,9 @@ const (
 	exerciseMinutes    = 15
 	activityMinutes    = 40
 	topicMinutes       = 20
+	// maxStarters is how much practice a low subject starts with when nothing says which part of it needs work.
+	maxStarters   = 2
+	reasonLowMark = "low_mark"
 )
 
 // whySuggested says what in the learner's record shows the need, in words that read the same to the learner, their
@@ -29,11 +33,23 @@ var whySuggested = map[string]string{
 
 // NextSteps is what the learner should do next, as v may see it: the one list their plan, Progress and Skill Tree show.
 func (h *Handler) NextSteps(ctx context.Context, v learnerview.View) ([]nextsteps.Step, error) {
+	return h.StepsToLift(ctx, v, nextsteps.Ask{})
+}
+
+// StepsToLift is the same list with somewhere to start in each subject whose mark for the year is too low, when nothing
+// marked says which part of it needs work; of the class they have moved up from, when it is that year's study.
+func (h *Handler) StepsToLift(ctx context.Context, v learnerview.View, ask nextsteps.Ask) ([]nextsteps.Step, error) {
 	lib, viewer, err := h.build(ctx, v.Learner, false)
 	if err != nil {
 		return nil, fmt.Errorf("next steps: %w", err)
 	}
-	in, err := h.gather(ctx, v.Learner, viewer, readable(v, lib.Subjects), false)
+	subjects := readable(v, lib.Subjects)
+	if ask.LastClass {
+		if subjects, err = h.lastSubjects(ctx, v.Learner.ID); err != nil {
+			return nil, fmt.Errorf("next steps: %w", err)
+		}
+	}
+	in, err := h.gather(ctx, v.Learner, viewer, subjects, false)
 	if err != nil {
 		return nil, fmt.Errorf("next steps: %w", err)
 	}
@@ -42,7 +58,39 @@ func (h *Handler) NextSteps(ctx context.Context, v learnerview.View) ([]nextstep
 	for i, s := range in.subjects {
 		views[i] = viewOf(in, s, evidence)
 	}
-	return stepsOf(views, recommendationsOf(views, in.study)), nil
+	steps := stepsOf(views, recommendationsOf(views, in.study))
+	return append(steps, startersOf(views, ask.Low, steps)...), nil
+}
+
+// startersOf is practice not yet secure, in the curriculum's order, for each low subject that no step is about; the
+// subject's own page where it has none. Harder work on what is already shown doesn't count as being about it.
+func startersOf(views []view, low []int64, steps []nextsteps.Step) []nextsteps.Step {
+	out := []nextsteps.Step{}
+	for _, v := range views {
+		id := v.s.Subject.Subject
+		if id == nil || !slices.Contains(low, *id) || slices.ContainsFunc(steps, func(s nextsteps.Step) bool {
+			return s.SubjectKey == v.s.Key && s.Reason != reasonGoFurther
+		}) {
+			continue
+		}
+		why := fmt.Sprintf("The year's mark in %s holds the average down.", v.s.Name)
+		found := 0
+		for _, t := range v.s.topics {
+			exercise := v.topicExercise(t.ID, "")
+			if exercise == nil || found == maxStarters {
+				continue
+			}
+			found++
+			step := Recommendation{SubjectKey: v.s.Key, SubjectName: v.s.Name, TopicID: t.ID, TopicName: t.Name, Reason: reasonLowMark, Exercise: exercise}.step(*id)
+			step.Why = why
+			out = append(out, step)
+		}
+		if found == 0 {
+			out = append(out, nextsteps.Step{SubjectKey: v.s.Key, SubjectID: *id, Subject: v.s.Name, Topic: v.s.Name, Reason: reasonLowMark, Why: why,
+				Kind: "topic", Title: "Revise " + v.s.Name, Link: "/learn/subjects/" + v.s.Key, Minutes: topicMinutes})
+		}
+	}
+	return out
 }
 
 // stepsOf is the recommendations as steps, in their order, at most a few of each subject. Outcomes whose step opens the
@@ -88,9 +136,10 @@ func (r Recommendation) step(subject int64) nextsteps.Step {
 	case r.Exercise != nil:
 		s.Kind, s.Title, s.Minutes = "exercise", "Practise: "+r.Exercise.Title, exerciseMinutes
 		s.Link = fmt.Sprintf("/learn/subjects/%s?tab=exercises&exercise=%d", r.SubjectKey, r.Exercise.ID)
+		s.Ref = fmt.Sprintf("exercise:%d", r.Exercise.ID)
 	case r.Activity != nil:
 		s.Kind, s.Title, s.Minutes = r.Activity.Kind, "Try: "+r.Activity.Title, activityMinutes
-		s.Link = r.activityLink()
+		s.Link, s.Ref = r.activityLink(), fmt.Sprintf("activity:%d", r.Activity.ID)
 	default:
 		s.Kind, s.Title, s.Minutes = "topic", "Revisit "+r.TopicName, topicMinutes
 		s.Link = fmt.Sprintf("/learn/subjects/%s?tab=topics&topic=%d", r.SubjectKey, r.TopicID)

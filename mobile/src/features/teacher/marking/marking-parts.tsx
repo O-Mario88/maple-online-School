@@ -220,8 +220,8 @@ interface DrawerProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly onClose: () => void;
-  /** Room for a table with a picker in each row. */
-  readonly wide?: boolean;
+  /** Room for a table with a picker in each row; `table` where it has four columns. */
+  readonly wide?: boolean | 'table';
   /** The drawer's actions, kept in view under its scrolling body. */
   readonly footer?: ReactNode;
   readonly children: ReactNode;
@@ -229,6 +229,7 @@ interface DrawerProps {
 
 export const DRAWER_WIDTH = 480;
 const WIDE_DRAWER = 560;
+const TABLE_DRAWER = 740;
 
 /** Why the page's last action was refused; a drawer shows it beside its buttons. */
 export const ProblemContext = createContext<string | null>(null);
@@ -255,7 +256,7 @@ export function Drawer({ visible, title, subtitle, onClose, footer, wide, childr
         <Tap onPress={onClose} label="Close this panel" style={StyleSheet.absoluteFill}>
           <View />
         </Tap>
-        <View style={[styles.drawer, wide && styles.drawerWide]} accessibilityViewIsModal testID="drawer-box">
+        <View style={[styles.drawer, wide && styles.drawerWide, wide === 'table' && styles.drawerTable]} accessibilityViewIsModal testID="drawer-box">
           <View style={styles.drawerHead}>
             <View style={ui.grow}>
               <Text style={styles.drawerTitle} accessibilityRole="header">
@@ -361,6 +362,7 @@ const styles = StyleSheet.create({
   close: { width: ControlHeight.touch, height: ControlHeight.touch, borderRadius: Radii.control, alignItems: 'center', justifyContent: 'center' },
   drawerBody: { padding: Space.md, gap: Space.md },
   drawerWide: { maxWidth: WIDE_DRAWER },
+  drawerTable: { maxWidth: TABLE_DRAWER },
   drawerFootInline: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingTop: Space.md, borderTopWidth: 1, borderTopColor: Maple.border },
   drawerFoot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: Space.sm, paddingHorizontal: Space.md, paddingVertical: Space.sm, borderTopWidth: 1, borderTopColor: Maple.border },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm, paddingHorizontal: Space.sm, paddingVertical: Space.xs },

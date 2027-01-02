@@ -4,7 +4,7 @@
  * Space, Radii, Tap, Button, Panel, Sheet, and unified white top-bar / sidebar chrome.
  */
 import { router } from 'expo-router';
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -29,6 +29,7 @@ import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
+import { MyReviews } from '@/features/promotion/PromotionReviewCard';
 import { SelectBox } from '@/features/teacher/marking/marking-parts';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
@@ -143,6 +144,7 @@ export function LiveTeacherLearnersScreen() {
       vm={vm}
       busy={createCohort.isPending || createInterventions.isPending || upsertScore.isPending}
       onSkillTree={(st) => router.push(viewedProgressHref(st.id, st.name))}
+      reviews={{ top: <MyReviews at="top" />, foot: <MyReviews at="foot" /> }}
       onSelectCohort={(id) => setCohortId(id)}
       onCreateCohort={async (input) => {
         const created = await createCohort.mutateAsync(input);
@@ -229,6 +231,8 @@ interface BoardProps {
   busy: boolean;
   /** Opens the learner's Skill Tree and progress, read-only; the real app only. */
   onSkillTree?: (student: { id: number; name: string }) => void;
+  /** The teacher's own class's promotion review, in the year's last term: over the page while it is theirs to do. */
+  reviews?: { readonly top: ReactNode; readonly foot: ReactNode };
   onSelectCohort: (id: number) => void;
   onCreateCohort: (input: { title: string; term: string; color_key: CohortColorKey; class_id?: number }) => Promise<void>;
   onLogIntervention: (input: {
@@ -259,6 +263,7 @@ function TeacherLearnersBoard({
   onLogIntervention,
   onUpdateScore,
   onSkillTree,
+  reviews,
 }: BoardProps) {
   const page = useStandardPage();
   const { wide } = useShell();
@@ -627,6 +632,8 @@ function TeacherLearnersBoard({
         </View>
       </View>
 
+      {reviews?.top}
+
       {/* Cohort Switcher Strip */}
       {vm.cohorts.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cohortRow}>
@@ -970,7 +977,7 @@ function TeacherLearnersBoard({
                       ].map((item) => (
                         <View key={item.label} style={styles.legendItem}>
                           <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                          <Type role="meta">{item.label}</Type>
+                          <Type role="meta" style={styles.checkWords}>{item.label}</Type>
                         </View>
                       ))}
                     </View>
@@ -1354,7 +1361,7 @@ function TeacherLearnersBoard({
                                 <View style={[styles.checkbox, on && styles.checkboxOn]}>
                                   {on ? <Icon name="check" size={11} color={Maple.surface} /> : null}
                                 </View>
-                                <Type role="meta">{item.label}</Type>
+                                <Type role="meta" style={styles.checkWords}>{item.label}</Type>
                               </Tap>
                             );
                           })}
@@ -1436,6 +1443,8 @@ function TeacherLearnersBoard({
           </View>
         </>
       )}
+
+      {reviews?.foot}
 
       {/* Sheet 1: New Cohort */}
       <Sheet visible={cohortSheetOpen} onClose={() => setCohortSheetOpen(false)} title="New Class Cohort">
@@ -1938,6 +1947,7 @@ const styles = StyleSheet.create({
   },
   actionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   checkList: { gap: Space.xs },
+  checkWords: { flexShrink: 1 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
 
   sheetBody: { gap: Space.sm },

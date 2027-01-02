@@ -74,6 +74,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/pastpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/postgres"
 	"github.com/O-Mario88/maple-online-School/api/internal/practice"
+	"github.com/O-Mario88/maple-online-School/api/internal/promotion"
 	"github.com/O-Mario88/maple-online-School/api/internal/prospectus"
 	"github.com/O-Mario88/maple-online-School/api/internal/quicksignin"
 	"github.com/O-Mario88/maple-online-School/api/internal/recruitment"
@@ -309,7 +310,8 @@ func run() error {
 	go runYearCertificates(ctx, pool, cfg.PassportKey, ledgerPass)
 	// Python-powered Academic Intelligence, Skill Tree & Evidence-Based Mastery Engine.
 	masteryClient := mastery.NewClient(cfg.IntelligenceURL)
-	modules = append(modules, mastery.NewHandler(pool, masteryClient, signedIn).WithNextSteps(subjectPages.NextSteps).Mount)
+	modules = append(modules, mastery.NewHandler(pool, masteryClient, signedIn).WithNextSteps(subjectPages.NextSteps).Mount,
+		promotion.NewHandler(pool, signedIn).WithNextSteps(subjectPages.StepsToLift).Mount)
 	go mastery.NewOutboxDispatcher(pool, masteryClient).Run(ctx, 15*time.Second)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
@@ -430,7 +432,8 @@ func runSchoolTaxAlerts(ctx context.Context, schoolBooks *schoolbooks.Handler, e
 }
 
 // runYearCertificates issues independent learners' year-end certificates of completion (Edwin, 23 Dec 2026) once
-// their year has ended and is complete, each once, however often this runs.
+// their year has ended and is complete, each once, however often this runs, then moves up those who met Maple's
+// targets for the year (Edwin, 1 Jan 2027).
 func runYearCertificates(ctx context.Context, pool *pgxpool.Pool, key ed25519.PrivateKey, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
@@ -444,6 +447,13 @@ func runYearCertificates(ctx context.Context, pool *pgxpool.Pool, key ed25519.Pr
 				slog.Error("year-end certificates", "err", err)
 			} else if issued > 0 {
 				slog.Info("year-end certificates issued", "certificates", issued)
+			}
+			// After the certificates, which are for the class a learner is about to leave.
+			moved, err := promotion.MoveIndependent(ctx, pool, yearend.Today(time.Now()))
+			if err != nil {
+				slog.Error("independent progression", "err", err)
+			} else if moved > 0 {
+				slog.Info("independent learners moved up", "learners", moved)
 			}
 		}
 	}

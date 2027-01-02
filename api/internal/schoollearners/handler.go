@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/promotion"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 )
@@ -84,6 +85,12 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	var no refusal
 	if errors.As(err, &no) {
 		httpx.WriteError(w, no.status, no.code, no.msg)
+		return
+	}
+	var promo promotion.Refusal
+	if errors.As(err, &promo) {
+		status, code, msg := promo.Answer()
+		httpx.WriteError(w, status, code, msg)
 		return
 	}
 	slog.ErrorContext(r.Context(), "schoollearners", "path", r.URL.Path, "err", err)

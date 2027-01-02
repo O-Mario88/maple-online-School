@@ -1,6 +1,6 @@
 /** The Academic Structure page's small drawn parts: the tiles, the tab row, the level chips, pills and a plain table. */
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/ui';
@@ -147,14 +147,16 @@ export interface GridRow {
   hint?: string;
 }
 
-/** A plain table: a grey heading row and a line under each row. A narrow window scrolls it sideways. */
 /**
+ * A plain table: a grey heading row and a line under each row. A narrow window scrolls it sideways.
+ *
  * `fit` keeps the table to its card whenever `minWidth` allows: its flexible columns then share what the fixed ones
  * leave and wrap their text, where otherwise their longest text widens the table past the card and its last column
- * is cut off.
+ * is cut off. The phone apps always share the width that way: there each row would otherwise take its columns' widths
+ * from its own words, and no column would line up with its heading.
  */
 export function Grid({ columns, rows, empty, minWidth = TABLE_MIN, fit = false }: { columns: readonly GridColumn[]; rows: readonly GridRow[]; empty: string; minWidth?: number; fit?: boolean }) {
-  const size = (c: GridColumn) => (c.width ? { width: c.width } : fit ? { flexGrow: c.flex ?? 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: c.flex ?? 1, minWidth: 0 });
+  const size = (c: GridColumn) => (c.width ? { width: c.width } : fit || Platform.OS !== 'web' ? { flexGrow: c.flex ?? 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0 } : { flex: c.flex ?? 1, minWidth: 0 });
   const cells = (r: GridRow) =>
     r.cells.map((cell, i) => (
       <View key={columns[i].title} style={[s.cell, size(columns[i])]}>

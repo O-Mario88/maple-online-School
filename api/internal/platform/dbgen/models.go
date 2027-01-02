@@ -3033,6 +3033,18 @@ type InboxNotification struct {
 	ReadAt    pgtype.Timestamptz
 }
 
+type IndependentProgression struct {
+	ID          int64
+	LearnerID   int64
+	FromLevelID int64
+	ToLevelID   pgtype.Int8
+	Year        int32
+	Suggested   string
+	Evidence    []byte
+	MovedAt     pgtype.Timestamptz
+	CheckedAt   pgtype.Timestamptz
+}
+
 type InsightIntervention struct {
 	ID        int64
 	SchoolID  int64
@@ -6596,6 +6608,77 @@ type ProjectWorkVersion struct {
 	Body        string
 	HandedInBy  pgtype.Int8
 	HandedInAt  pgtype.Timestamptz
+}
+
+type PromotionAppeal struct {
+	ID         int64
+	ReviewID   int64
+	LearnerID  int64
+	AskedBy    pgtype.Int8
+	Reason     string
+	AskedAt    pgtype.Timestamptz
+	Answer     string
+	AnsweredBy pgtype.Int8
+	AnsweredAt pgtype.Timestamptz
+}
+
+type PromotionDecision struct {
+	ReviewID    int64
+	LearnerID   int64
+	PolicyID    pgtype.Int8
+	Suggested   string
+	Evidence    []byte
+	Recommended pgtype.Text
+	Reason      string
+	Decided     pgtype.Text
+	Condition   string
+	DueOn       pgtype.Date
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type PromotionEvent struct {
+	ID        int64
+	ReviewID  int64
+	LearnerID pgtype.Int8
+	ActorID   pgtype.Int8
+	Step      string
+	Before    string
+	After     string
+	Note      string
+	At        pgtype.Timestamptz
+}
+
+type PromotionPolicy struct {
+	ID           int64
+	SchoolID     int64
+	ClassLevelID int64
+	Version      int32
+	Average      int16
+	Outcomes     int16
+	Compulsory   int16
+	Projects     int16
+	Assessments  int16
+	SubjectIds   []int64
+	SetBy        pgtype.Int8
+	SetAt        pgtype.Timestamptz
+}
+
+type PromotionReview struct {
+	ID           int64
+	SchoolID     int64
+	ClassID      int64
+	YearID       int64
+	Status       string
+	SentBy       pgtype.Int8
+	SentAt       pgtype.Timestamptz
+	AgreedBy     pgtype.Int8
+	AgreedAt     pgtype.Timestamptz
+	ReturnedBy   pgtype.Int8
+	ReturnedAt   pgtype.Timestamptz
+	ReturnedNote string
+	ApprovedBy   pgtype.Int8
+	ApprovedAt   pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
 }
 
 type PublicHoliday struct {

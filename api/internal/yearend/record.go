@@ -64,6 +64,12 @@ const yearWork = `
 // Year is learner's record of year at classLevel as it stands on today (an ISO day). Work handed in during the holiday
 // after a term is that term's; work outside the year's terms isn't the year's.
 func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, year int, today string) (Record, error) {
+	return YearUntil(ctx, pool, learner, classLevel, year, today, "")
+}
+
+// YearUntil is the year's record with the work handed in up to an ISO day after it ended, which is how a learner
+// catches up. No day, or one before the year's end, is the year itself.
+func YearUntil(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, year int, today, until string) (Record, error) {
 	var (
 		level     int64
 		levelName string
@@ -82,7 +88,8 @@ func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, ye
 	}
 	last := terms[len(terms)-1]
 	rec.Ended = today > last.Ends
-	rows, err := pool.Query(ctx, yearWork, learner, classLevel, terms[0].Starts, last.Ends)
+	until = max(until, last.Ends)
+	rows, err := pool.Query(ctx, yearWork, learner, classLevel, terms[0].Starts, until)
 	if err != nil {
 		return Record{}, fmt.Errorf("the year's work: %w", err)
 	}
@@ -124,7 +131,7 @@ func Year(ctx context.Context, pool *pgxpool.Pool, learner, classLevel int64, ye
 		}
 		sort.Ints(s.Terms)
 		if levelName == advancedSecondary {
-			if s.Result, err = constructYear(ctx, pool, learner, classLevel, id, terms[0].Starts, last.Ends); err != nil {
+			if s.Result, err = constructYear(ctx, pool, learner, classLevel, id, terms[0].Starts, until); err != nil {
 				return Record{}, err
 			}
 		} else if rule := rules[levelName]; rule != nil {

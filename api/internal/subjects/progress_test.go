@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/nextsteps"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/studyrecs"
 )
@@ -165,6 +166,34 @@ func TestATeachersStudyLeadsTheNextStepsAndAGapWithNoOutcomeNamesItsTopic(t *tes
 	}
 	if got := steps[2]; got.Title != "Practise: Ratio practice" || got.Link != "/learn/subjects/class-1?tab=exercises&exercise=100" || got.ID() != "need-topic-11" {
 		t.Errorf("the exercise's step: %+v", got)
+	}
+}
+
+// A subject with a low mark and nothing marked by topic still gives the learner somewhere to start, and one whose needs
+// are known is left to them.
+func TestALowMarkWithNothingElseKnownStartsWithTheSubjectsOwnPractice(t *testing.T) {
+	maths, art, music := int64(7), int64(8), int64(9)
+	of := func(key, name string, id *int64, topics ...Topic) view {
+		return view{s: subjectInput{Subject: Subject{Key: key, Name: name, Subject: id}, topics: topics}, teams: map[int64]dbgen.ProgressTeamsRow{}}
+	}
+	m := of("class-1", "Maths", &maths, Topic{ID: 10, Name: "Fractions"}, Topic{ID: 11, Name: "Ratio"}, Topic{ID: 12, Name: "Graphs"}, Topic{ID: 13, Name: "Sets"})
+	m.exercises = []dbgen.ProgressExercisesRow{{ID: 100, Title: "Fractions 1", TopicID: 10, Attempts: 1, Best: 95}, {ID: 101, Title: "Ratio 1", TopicID: 11}, {ID: 102, Title: "Graphs 1", TopicID: 12}, {ID: 103, Title: "Sets 1", TopicID: 13}}
+	views := []view{m, of("class-2", "Art", &art), of("class-3", "Music", &music)}
+	got := startersOf(views, []int64{maths, art}, nil)
+	if len(got) != 3 {
+		t.Fatalf("starters = %+v", got)
+	}
+	if got[0].Title != "Practise: Ratio 1" || got[0].Ref != "exercise:101" || got[1].Title != "Practise: Graphs 1" || got[0].Why != "The year's mark in Maths holds the average down." {
+		t.Errorf("practice not yet secure comes first, two at most: %+v", got[:2])
+	}
+	if got[2].Link != "/learn/subjects/class-2" || got[2].Title != "Revise Art" || got[2].ID() != "need-subject-8" || got[2].Ref != "" {
+		t.Errorf("a subject with no practice opens its page: %+v", got[2])
+	}
+	if known := startersOf(views, []int64{maths}, []nextsteps.Step{{SubjectKey: "class-1", Reason: levelDeveloping}}); len(known) != 0 {
+		t.Errorf("a subject whose needs are known: %+v", known)
+	}
+	if further := startersOf(views, []int64{maths}, []nextsteps.Step{{SubjectKey: "class-1", Reason: reasonGoFurther}}); len(further) != 2 {
+		t.Errorf("harder work is no help with a low mark: %+v", further)
 	}
 }
 

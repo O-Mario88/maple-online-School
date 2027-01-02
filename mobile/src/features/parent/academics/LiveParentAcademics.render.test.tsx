@@ -5,11 +5,13 @@ import { ShellContext } from '@/components/ui/screen';
 
 const mockFetch = jest.fn();
 const mockGet = jest.fn();
+// A child with no class yet has no promotion card, so these tests are about the rest of the page.
+const mockNoClass = { data: undefined, error: { code: 'no_class' } };
 
 jest.mock('@/lib/api/client', () => ({
   API_URL: 'http://test-api',
   session: { fetch: (...args: unknown[]) => mockFetch(...args) },
-  api: { GET: (...args: unknown[]) => mockGet(...args) },
+  api: { GET: (path: string, ...rest: unknown[]) => (path.endsWith('/promotion/') ? Promise.resolve(mockNoClass) : mockGet(path, ...rest)) },
 }));
 const mockSave = jest.fn();
 jest.mock('@/lib/files/save-file', () => ({ saveFile: (...args: unknown[]) => mockSave(...args) }));
@@ -22,6 +24,7 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   usePathname: () => '/family/academics',
+  useIsFocused: () => true,
 }));
 
 // eslint-disable-next-line import/first -- load after mocks

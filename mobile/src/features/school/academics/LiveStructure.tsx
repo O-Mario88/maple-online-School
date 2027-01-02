@@ -5,12 +5,15 @@ import { useCallback, useState } from 'react';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { attempt, FAILED, useAdminPerson } from '@/features/school/exams/live';
 import { api } from '@/lib/api/client';
+import { useFreshInFront } from '@/lib/api/fresh-in-front';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
 import { leaderSchools, type SchoolRef } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
+import { useAskedStep } from './asked-step';
 import { useLiveLeadership } from './LiveLeadership';
+import { PromotionDoors } from './PromotionDoors';
 import { importedLine, type Structure, type StructureLive, type Writes } from './structure';
 import { STRUCTURE_TITLE, StructureBody, StructureFrame, structureSubtitle } from './StructureViews';
 import type { YearMove } from './year-move';
@@ -82,6 +85,7 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
   const { wide } = useShell();
   const me = useAdminPerson(school.id);
   const client = useQueryClient();
+  const [asked, done] = useAskedStep();
   const [year, setYear] = useState(0);
   const page = useQuery({ queryKey: ['school', school.id, 'academic-structure', year], queryFn: () => loadStructure(school.id, year), placeholderData: keepPreviousData });
   const exported = useExport(school.id, year);
@@ -110,7 +114,7 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     },
     [school.id, client],
   );
-  const waiting = useQuery({ queryKey: ['school', school.id, 'year-move'], queryFn: () => loadYearMove(school.id) });
+  const waiting = useFreshInFront(useQuery({ queryKey: ['school', school.id, 'year-move'], queryFn: () => loadYearMove(school.id) }));
   const moveUp = useCallback<StructureLive['moveUp']>(
     async (body) => {
       const why = await attempt(() => api.POST('/api/v1/schools/{school}/year-move/', { params: { path: { school: school.id } }, body }));
@@ -126,7 +130,7 @@ function SchoolStructure({ school }: { school: SchoolRef }) {
     return importedLine(data);
   }, [school.id, client]);
   const { arrange, ...below } = useLiveLeadership(school.id);
-  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, closing, closeTerm, yearMove: waiting.data ?? null, moveUp, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} />;
+  if (page.data && !page.isError) return <StructureBody me={me} s={page.data} live={{ chooseYear: setYear, save, closing, closeTerm, yearMove: waiting.data ?? null, moveUp, importTemplate, roster: loadRoster, arrange, ...exported }} phone={!wide} {...below} promotion={<PromotionDoors school={school.id} s={page.data} />} deciding={asked === 'decide'} onDecided={done} />;
   return (
     <StructureFrame me={me} phone={!wide} place={school.name} subtitle={structureSubtitle('')}>
       {page.isError ? (

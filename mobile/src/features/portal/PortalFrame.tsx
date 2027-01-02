@@ -1,6 +1,6 @@
 import { Image, type Picture } from '@/components/picture';
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
+import { type ComponentRef, type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useWindowDimensions } from '@/lib/window-size';
 
@@ -22,6 +22,7 @@ import { useOptionalPortalMenu } from '@/components/shell/use-teacher-menu';
 import { BAR_TEXT_MAX } from '@/lib/layout';
 import { fitPhoneTabs, litTab, navFor, parentActiveLabel, type ParentKind, parentMenu, phoneTabSlots, type Portal, tabBar } from '@/lib/navigation';
 import { Maple } from '@/constants/maple';
+import { ScrollHost } from '@/components/shell/bring-into-view';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
@@ -60,17 +61,19 @@ export function Bell({ count, size = 26 }: { count: number; size?: number }) {
  */
 export function DeskHost({ children, minWidth = DESK_MIN_WIDTH }: { children: ReactNode; minWidth?: number }) {
   const { width } = useWindowDimensions();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const content = <ScrollHost.Provider value={scroll}>{children}</ScrollHost.Provider>;
   if (width >= minWidth) {
     return (
-      <PageScroll style={styles.canvas} contentContainerStyle={styles.canvasContent}>
-        {children}
+      <PageScroll ref={scroll} style={styles.canvas} contentContainerStyle={styles.canvasContent}>
+        {content}
       </PageScroll>
     );
   }
   return (
-    <PageScroll style={styles.canvas}>
+    <PageScroll ref={scroll} style={styles.canvas}>
       <RefScale width={width} refWidth={minWidth}>
-        {children}
+        {content}
       </RefScale>
     </PageScroll>
   );

@@ -603,3 +603,6 @@ The design's controls the live page does not show (first 12), desktop.
   - Recorded Live Lessons is new: search, subject and date above one list, and on each row how long it is, when it was
     held, where the learner stopped, and Resume, Watch Recording, Watch again or Not available.
   - `/learn/shorts` below is the page's old address. Who owns each address is in `docs/navigation-standard.md`, section 8.
+- **Class promotion (`/teach/learners`, `/admin/academics`, `/learn/progress`, `/family/academics`)**: approved by Edwin
+  on 1 January 2027 from three drawings, with a 60% average, and built on 1 and 2 January. Each part is a card or a small
+  box added to an approved page; the pages around them are as they were. What each does is in `docs/class-promotion.md`.

@@ -26,6 +26,8 @@ interface DayBoxProps {
   /** The first and last days that can be chosen. */
   readonly min?: string;
   readonly max?: string;
+  /** Sits beside a text box, whose label is closer to it. */
+  readonly snug?: boolean;
 }
 
 /** The month a day is chosen from. */
@@ -67,14 +69,14 @@ export function MonthDays({ value, onChange, min = '', max = '9999' }: Omit<DayB
   );
 }
 
-export function DayBox({ label, value, onChange, min, max }: DayBoxProps) {
+export function DayBox({ label, value, onChange, min, max, snug = false }: DayBoxProps) {
   const [open, setOpen] = useState(false);
   const choose = (iso: string) => {
     onChange(iso);
     setOpen(false);
   };
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, snug && styles.snug]}>
       <Text style={ui.label}>{label}</Text>
       <Tap onPress={() => setOpen((o) => !o)} label={`${label}: ${longDay(value)}`} expanded={open} style={styles.box}>
         <Icon name="calendar" size={18} color={Maple.navy} />
@@ -87,6 +89,7 @@ export function DayBox({ label, value, onChange, min, max }: DayBoxProps) {
 
 const styles = StyleSheet.create({
   field: { gap: Space.xs },
+  snug: { gap: Space.xxs },
   box: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: ControlHeight.touch, paddingHorizontal: Space.sm, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.borderStrong, backgroundColor: Maple.surface },
   value: { ...TypeScale.body, color: Maple.navy },
   month: { padding: Space.xs, borderRadius: Radii.controlLarge, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
